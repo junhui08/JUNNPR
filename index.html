@@ -10,6 +10,7 @@
   :root {
     --bg: #fafafa; --surface: #ffffff; --text: #18181b; --text-2: #52525b; --text-3: #a1a1aa;
     --line: #e4e4e7; --line-strong: #d4d4d8; --ok: #15803d; --ok-bg: #f0fdf4; --danger: #ef4444;
+    --warn: #d97706; --warn-bg: #fef3c7; --warn-line: #fde68a;
     --radius: 14px; --radius-sm: 10px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -18,11 +19,26 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.55;
     -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
-    padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
   button { font: inherit; cursor: pointer; border: none; background: none; color: inherit; -webkit-tap-highlight-color: transparent; }
   input, select { font: inherit; }
 
+  /* ================= 顶部保活横幅 ================= */
+  .pulse-banner {
+    background: var(--warn-bg); border-bottom: 1px solid var(--warn-line);
+    color: var(--warn); font-size: 12px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 16px; text-align: center;
+  }
+  .pulse-banner svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .pulse-btn {
+    background: var(--warn); color: #fff; font-size: 12px; font-weight: 600;
+    padding: 3px 10px; border-radius: 100px; transition: all .2s;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .pulse-btn:active { transform: scale(0.95); }
+  .pulse-btn.cooldown { background: #d4d4d8; color: #71717a; pointer-events: none; }
+  
   /* ================= 两行导航栏 ================= */
   .app-header {
     position: sticky; top: 0; z-index: 40;
@@ -49,9 +65,11 @@
   .projects-btn:hover { background: #e4e4e7; color: var(--text); }
   .projects-btn svg { width: 14px; height: 14px; }
 
-  .bell { position: relative; width: 32px; height: 32px;
-    border-radius: 50%; display: grid; place-items: center; color: var(--text-2); transition: background .15s; }
-  .bell:active { background: #f4f4f5; }
+  .header-actions { display: flex; align-items: center; gap: 4px; }
+  .icon-btn { position: relative; width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center; color: var(--text-2); transition: background .15s; text-decoration: none; }
+  .icon-btn:hover { background: #f4f4f5; }
+  .icon-btn svg { width: 18px; height: 18px; }
   .bell .dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px;
     border-radius: 50%; background: var(--danger); border: 2px solid #fff; display: none; }
   .bell .dot.show { display: block; }
@@ -70,7 +88,6 @@
 
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; overflow: hidden; }
 
-  /* 列表 */
   .search { width: 100%; height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); font-size: 16px; outline: none; margin-bottom: 14px; }
   .filter-row { display: flex; gap: 8px; margin-bottom: 14px; }
   .filter-select { flex: 1; min-width: 0; height: 40px; padding: 0 30px 0 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); font-size: 16px; color: var(--text); outline: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; text-overflow: ellipsis; }
@@ -93,7 +110,6 @@
   .pick-price { font-size: 14px; font-weight: 600; }
   .pick-brand { font-size: 11px; color: var(--text-3); }
 
-  /* 点赞按钮 */
   .like-btn { display: flex; align-items: center; gap: 3px; color: var(--text-3); font-size: 12px; font-weight: 600; transition: all .2s; padding: 4px; border-radius: 6px; }
   .like-btn:hover { background: #f4f4f5; }
   .like-btn.liked { color: #ef4444; }
@@ -102,8 +118,7 @@
   .like-btn.disabled { pointer-events: none; }
   @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
 
-  /* 品牌点赞胶囊 */
-  .brand-pick { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 100px; border: 1px solid var(--line); background: var(--surface); flex-shrink: 0; }
+  .brand-pick { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 100px; border: 1px solid var(--line); background: var(--surface); flex-shrink: 0; cursor: pointer; }
   .brand-pick[aria-pressed="true"] { border-color: var(--text); background: #fafafa; box-shadow: 0 0 0 1px var(--text); }
   .brand-pick[disabled] { opacity: .45; pointer-events: none; }
   .brand-pick-name { font-size: 13px; font-weight: 500; }
@@ -113,7 +128,6 @@
   .clear-btn { font-size: 12px; color: var(--text-2); padding: 4px 10px; border-radius: 6px; }
   .clear-btn:active { background: #f4f4f5; }
 
-  /* 表格 */
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); margin-top: 16px; }
   .ctable { border-collapse: collapse; min-width: 100%; font-size: 13px; }
   .ctable th, .ctable td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
@@ -126,7 +140,6 @@
 
   .empty { padding: 36px 20px; text-align: center; font-size: 13px; color: var(--text-3); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); }
   
-  /* 天梯榜 */
   .board-item { display: flex; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .board-item:last-child { border-bottom: none; }
   .board-rank { width: 32px; font-size: 16px; font-weight: 700; color: var(--text-3); flex-shrink: 0; }
@@ -141,11 +154,11 @@
   .board-score-num { font-size: 16px; font-weight: 700; color: var(--text); }
   .board-score-label { font-size: 10px; color: var(--text-3); }
 
-  /* ================= 抽屉与弹窗 ================= */
   .skeleton { background: linear-gradient(90deg, #f4f4f5 0%, #e4e4e7 50%, #f4f4f5 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
   @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   .sk-block { height: 68px; width: 100%; border-radius: var(--radius-sm); margin-bottom: 8px; }
   
+  /* ================= 抽屉与弹窗 ================= */
   .sheet-mask { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.42); opacity: 0; pointer-events: none; transition: opacity .25s; }
   .sheet-mask.show { opacity: 1; pointer-events: auto; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; background: var(--surface); border-radius: 20px 20px 0 0; transform: translateY(100%); transition: transform .32s cubic-bezier(.32,.72,0,1); max-height: 90vh; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -8px 32px rgba(0,0,0,0.12); }
@@ -166,7 +179,7 @@
   .ann-date { font-size: 11px; color: var(--text-3); margin-top: 10px; }
   .ann-empty { padding: 48px 20px; text-align: center; font-size: 13px; color: var(--text-3); }
 
-  /* 项目 */
+  /* 项目和链接卡片 */
   .project-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
   .project-card {
     display: flex; flex-direction: column; justify-content: space-between;
@@ -183,9 +196,25 @@
   @media (min-width: 600px) {
     .project-grid { grid-template-columns: 1fr 1fr; }
   }
+
+  /* 底部声明 */
+  .site-footer {
+    text-align: center;
+    padding: 32px 16px calc(32px + env(safe-area-inset-bottom));
+    font-size: 11px;
+    color: var(--text-3);
+    line-height: 1.8;
+  }
 </style>
 </head>
 <body>
+
+<!-- 保活横幅 -->
+<div class="pulse-banner" id="pulseBanner">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+  <span id="pulseText">正在检查数据库活跃状态...</span>
+  <button class="pulse-btn" id="pulseBtn" onclick="window.handlePulse()">续命</button>
+</div>
 
 <header class="app-header">
   <div class="header-row-1">
@@ -196,10 +225,15 @@
         所有项目
       </button>
     </div>
-    <button class="bell" id="bellBtn" aria-label="查看公告">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      <span class="dot" id="bellDot"></span>
-    </button>
+    
+    <!-- 右侧按钮组 -->
+    <div class="header-actions" id="headerActions">
+      <!-- 动态生成反馈、客服，最后追加公告 -->
+      <button class="icon-btn bell" id="bellBtn" aria-label="查看公告" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="dot" id="bellDot"></span>
+      </button>
+    </div>
   </div>
 
   <div class="header-row-2">
@@ -266,29 +300,34 @@
   </section>
 </main>
 
+<!-- 底部声明 -->
+<footer class="site-footer">
+  <p>目前正在试运营中，可能访问不稳定</p>
+  <p>说明推荐为参考、价格有波动、最终以商家页面为准</p>
+</footer>
+
+<!-- 公告抽屉 -->
 <div class="sheet-mask" id="annMask"></div>
 <div class="sheet" id="annSheet" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
-  <div class="sheet-header">
-    <div class="sheet-title">公告</div>
-    <button class="sheet-close" id="annClose">×</button>
-  </div>
+  <div class="sheet-header"><div class="sheet-title">公告</div><button class="sheet-close" id="annClose">×</button></div>
   <div class="sheet-body" id="annBody"></div>
 </div>
 
+<!-- 项目抽屉 -->
 <div class="sheet-mask" id="projectsMask"></div>
 <div class="sheet" id="projectsSheet" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
-  <div class="sheet-header">
-    <div class="sheet-title">我们的所有项目</div>
-    <button class="sheet-close" id="projectsClose">×</button>
-  </div>
-  <div class="sheet-body">
-    <div class="project-grid" id="projectGrid">
-      <div class="skeleton" style="height:120px;border-radius:10px;"></div>
-      <div class="skeleton" style="height:120px;border-radius:10px;"></div>
-    </div>
-  </div>
+  <div class="sheet-header"><div class="sheet-title">我们的所有项目</div><button class="sheet-close" id="projectsClose">×</button></div>
+  <div class="sheet-body"><div class="project-grid" id="projectGrid"></div></div>
+</div>
+
+<!-- 链接（反馈/客服）抽屉 -->
+<div class="sheet-mask" id="linksMask"></div>
+<div class="sheet" id="linksSheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><div class="sheet-title" id="linksTitle">选项</div><button class="sheet-close" id="linksClose">×</button></div>
+  <div class="sheet-body"><div class="project-grid" id="linksGrid"></div></div>
 </div>
 
 <script>
@@ -305,7 +344,14 @@
   const LIKED_BRANDS_KEY = 'junjan.liked_brands.v1';
 
   const state = { selectedModels: [], selectedBrands: [], filterBrand: 'all', filterCpu: 'all', filterGpu: 'all', search: '' };
-  const data = { brands: [], models: [], groupedModels: [], brandById: {}, announcements: [], projects: [], modelLikes: {} };
+  const data = { 
+    brands: [], models: [], groupedModels: [], brandById: {}, 
+    announcements: [], projects: [], modelLikes: {}, 
+    links: { feedback: [], service: [] } 
+  };
+
+  const FREEZE_DAYS = 7;
+  let pulseInterval = null;
 
   const CPU_BOARD_DATA = [
     { name: 'Intel Core Ultra 9 290HX Plus', score: 41200, tier: '旗舰' }, { name: 'AMD Ryzen 9 9955HX3D', score: 38500, tier: '旗舰' }, { name: 'Intel Core Ultra 9 285HX', score: 37800, tier: '旗舰' }, { name: 'AMD Ryzen 9 9955HX', score: 37000, tier: '旗舰' }, { name: 'Intel Core Ultra 9 275HX', score: 36500, tier: '旗舰' }, { name: 'Intel Core i9-14900HX', score: 32100, tier: '高端' }, { name: 'AMD Ryzen 9 8945HX', score: 30500, tier: '高端' }, { name: 'Intel Core Ultra 7 255HX', score: 28500, tier: '高端' }, { name: 'Intel Core i7-14700HX', score: 27800, tier: '高端' }, { name: 'Intel Core i7-14650HX', score: 25500, tier: '中端' }, { name: 'Intel Core i7-13700HX', score: 24500, tier: '中端' }, { name: 'Intel Core i7-13650HX', score: 23000, tier: '中端' }, { name: 'Apple M4 Pro (12-Core)', score: 22500, tier: '中端' }, { name: 'Intel Core Ultra 9 185H', score: 20500, tier: '中端' }, { name: 'Intel Core Ultra 7 155H', score: 19000, tier: '中端' }, { name: 'AMD Ryzen 7 8845H', score: 18000, tier: '中端' }, { name: 'Intel Core i7-13620H', score: 17500, tier: '中端' }, { name: 'Intel Core i5-14450HX', score: 15500, tier: '入门' }, { name: 'Apple M4 (10-Core)', score: 14200, tier: '入门' }, { name: 'Intel Core i5-13500H', score: 13500, tier: '入门' }
@@ -325,6 +371,126 @@
   
   function getLikedBrands() { try { return JSON.parse(localStorage.getItem(LIKED_BRANDS_KEY) || '[]'); } catch (e) { return []; } }
   function setLikedBrand(id) { try { const arr = getLikedBrands(); if(!arr.includes(id)) { arr.push(id); localStorage.setItem(LIKED_BRANDS_KEY, JSON.stringify(arr)); } } catch(e){} }
+
+  // ================= 链接与头部按钮 =================
+  async function loadExternalLinks() {
+    if (sb) {
+      const { data: rows } = await sb.from('external_links').select('*').eq('is_active', true).order('sort_order', { ascending: true });
+      if (rows) {
+        data.links = { feedback: [], service: [] };
+        rows.forEach(r => {
+          if (data.links[r.type]) data.links[r.type].push(r);
+        });
+      }
+    }
+
+    const actionsWrap = $('headerActions');
+    const bellBtn = $('bellBtn');
+    actionsWrap.innerHTML = '';
+
+    const makeBtn = (type, iconSvg, title) => {
+      const a = document.createElement('a');
+      a.className = 'icon-btn';
+      a.href = 'javascript:void(0)';
+      a.title = title;
+      a.innerHTML = iconSvg;
+      a.onclick = () => openLinksSheet(type);
+      actionsWrap.appendChild(a);
+    };
+
+    // 只要有反馈数据，就显示反馈按钮
+    if (data.links.feedback.length > 0) {
+      makeBtn('feedback', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`, '意见反馈');
+    }
+
+    // 客服按钮：无条件强制显示！
+    makeBtn('service', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>`, '联系客服');
+
+    actionsWrap.appendChild(bellBtn);
+    bellBtn.style.display = 'grid';
+  }
+
+  function openLinksSheet(type) {
+    let list = data.links[type] ? data.links[type].slice() : [];
+    
+    if (type === 'service') {
+      list.unshift({
+        name: '网址异常问题解决人员',
+        description: '如遇网址不可用、排版异常等问题，请联系我们',
+        url: 'https://qm.qq.com/q/V6rcQZfOCI'
+      });
+    }
+    
+    if (!list.length) return;
+    
+    $('linksTitle').textContent = type === 'feedback' ? '意见反馈' : '联系客服';
+    
+    const grid = $('linksGrid');
+    grid.innerHTML = list.map(item => {
+      let url = item.url || '#';
+      if (url !== '#' && !/^(https?|weixin|mailto|tel):/i.test(url)) url = 'https://' + url;
+      return `<a href="${escapeHtml(url)}" class="project-card" target="_blank" rel="noopener noreferrer" style="min-height: auto;">
+        <div class="project-content">
+          <div class="project-title">${escapeHtml(item.name)}</div>
+          ${item.description ? `<div class="project-desc">${escapeHtml(item.description)}</div>` : ''}
+        </div>
+        <div class="project-action"><span class="jump-btn">确认前往 →</span></div>
+      </a>`;
+    }).join('');
+
+    $('linksMask').classList.add('show');
+    $('linksSheet').classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLinksSheet() {
+    $('linksMask').classList.remove('show');
+    $('linksSheet').classList.remove('show');
+    document.body.style.overflow = '';
+  }
+  // ================================================
+
+  // ================= 保活逻辑 =================
+  async function fetchPulseStatus() {
+    if (!sb) return;
+    const { data: rows, error } = await sb.from('db_pulse').select('last_active_at').eq('id', 1).single();
+    if (error || !rows) { $('pulseText').textContent = '未找到保活表，请检查数据库'; return; }
+    updatePulseUI(rows.last_active_at);
+  }
+
+  function updatePulseUI(lastActiveAtStr) {
+    if (!lastActiveAtStr) return;
+    const last = new Date(lastActiveAtStr).getTime();
+    const nextFreeze = last + (FREEZE_DAYS * 24 * 60 * 60 * 1000);
+    const diff = nextFreeze - Date.now();
+
+    if (diff <= 0) {
+      $('pulseText').innerHTML = '⚠️ 数据库可能已休眠，请点击右侧按钮唤醒！';
+      $('pulseBanner').style.background = '#fecaca'; $('pulseBanner').style.borderColor = '#fca5a5'; $('pulseBanner').style.color = '#991b1b';
+    } else {
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      $('pulseText').innerHTML = `距离数据库冻结还剩 <strong>${days} 天 ${hours} 小时</strong>，感谢您的访问！`;
+      $('pulseBanner').style.background = 'var(--warn-bg)'; $('pulseBanner').style.borderColor = 'var(--warn-line)'; $('pulseBanner').style.color = 'var(--warn)';
+    }
+  }
+
+  window.handlePulse = async function() {
+    if (!sb) return;
+    const btn = $('pulseBtn');
+    if (btn.classList.contains('cooldown')) return;
+    btn.textContent = '续命中...'; btn.classList.add('cooldown');
+    const { data, error } = await sb.rpc('pulse_db');
+    if (!error && data) updatePulseUI(data);
+    setTimeout(() => { btn.textContent = '续命'; btn.classList.remove('cooldown'); }, 3000);
+  };
+
+  async function silentPulse() {
+    if (!sb) return;
+    await sb.rpc('pulse_db');
+    fetchPulseStatus();
+  }
+  // ================================================
 
   function buildGroupedData(models) {
     const groups = {};
@@ -385,6 +551,9 @@
     $('projectsBtn').addEventListener('click', () => { $('projectsMask').classList.add('show'); $('projectsSheet').classList.add('show'); document.body.style.overflow = 'hidden'; });
     $('projectsClose').addEventListener('click', () => { $('projectsMask').classList.remove('show'); $('projectsSheet').classList.remove('show'); document.body.style.overflow = ''; });
     $('projectsMask').addEventListener('click', () => { $('projectsMask').classList.remove('show'); $('projectsSheet').classList.remove('show'); document.body.style.overflow = ''; });
+
+    $('linksClose').addEventListener('click', closeLinksSheet);
+    $('linksMask').addEventListener('click', closeLinksSheet);
   }
 
   async function loadAnnouncements() {
@@ -415,11 +584,8 @@
       sb.from('model_likes').select('*')
     ]);
     data.models = modelsRes.data || [];
-    
-    // 组装点赞数据
     data.modelLikes = {};
     (likesRes.data || []).forEach(l => { data.modelLikes[l.group_key] = l.likes; });
-    
     data.groupedModels = buildGroupedData(data.models);
   }
 
@@ -476,7 +642,6 @@
   function renderModelPicks() {
     const wrap = $('modelPicks'); const list = getFilteredModels();
     if (!list.length) { wrap.innerHTML = '<div class="empty">没有匹配的机型</div>'; return; }
-    
     const likedModels = getLikedModels();
 
     wrap.innerHTML = list.map(g => {
@@ -551,7 +716,6 @@
   function renderBrandPicks() {
     const wrap = $('brandPicks');
     if (!data.brands.length) { wrap.innerHTML = '<div class="empty">暂无品牌数据</div>'; return; }
-    
     const likedBrands = getLikedBrands();
     const heartSvg = `<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
 
@@ -559,7 +723,6 @@
       const selected = state.selectedBrands.includes(b.id), disabled = !selected && state.selectedBrands.length >= 3;
       const isLiked = likedBrands.includes(b.id);
       const likes = b.likes || 0;
-      
       return `<div class="brand-pick" role="button" aria-pressed="${selected}" ${disabled ? 'disabled' : ''} onclick="window.toggleBrandSelect(${b.id})">
         <span class="brand-pick-name">${escapeHtml(b.name)}</span>
         <div class="like-btn ${isLiked ? 'liked' : ''}" onclick="window.likeBrand(event, ${b.id})">
@@ -614,7 +777,6 @@
     }).join('');
   }
 
-  // 暴露全局事件，防止 pick 的 onclick 和 like 的 onclick 冲突
   window.toggleModelSelect = function(id) {
     const idx = state.selectedModels.indexOf(id);
     if (idx !== -1) state.selectedModels.splice(idx, 1);
@@ -632,36 +794,24 @@
   };
 
   window.likeModel = async function(e, groupId) {
-    e.stopPropagation(); // 阻止冒泡，防止触发选中
+    e.stopPropagation();
     const likedModels = getLikedModels();
-    if (likedModels.includes(groupId)) return; // 已经点过
-    
-    // 前端立即更新 UI (乐观锁)
+    if (likedModels.includes(groupId)) return;
     data.modelLikes[groupId] = (data.modelLikes[groupId] || 0) + 1;
     setLikedModel(groupId);
     renderModelPicks();
-
-    // 发送到数据库
-    if (sb) {
-      const { error } = await sb.rpc('increment_model_like', { p_group_key: groupId });
-      if (error) { console.error('点赞失败', error); alert('点赞失败，请重试'); }
-    }
+    if (sb) { await sb.rpc('increment_model_like', { p_group_key: groupId }); }
   };
 
   window.likeBrand = async function(e, brandId) {
     e.stopPropagation();
     const likedBrands = getLikedBrands();
     if (likedBrands.includes(brandId)) return;
-    
     const b = data.brandById[brandId];
     if (b) b.likes = (b.likes || 0) + 1;
     setLikedBrand(brandId);
     renderBrandPicks();
-
-    if (sb) {
-      const { error } = await sb.rpc('increment_brand_like', { p_id: brandId });
-      if (error) { console.error('点赞失败', error); alert('点赞失败，请重试'); }
-    }
+    if (sb) { await sb.rpc('increment_brand_like', { p_id: brandId }); }
   };
 
   function bindEvents() {
@@ -675,8 +825,13 @@
   async function init() {
     bindTabs(); bindSheets(); bindEvents();
     if (!sb) return;
-    await Promise.all([loadAnnouncements(), loadProjects(), loadBrands(), loadModels()]);
+    
+    silentPulse(); 
+    
+    await Promise.all([loadAnnouncements(), loadProjects(), loadBrands(), loadModels(), loadExternalLinks()]);
     renderBrandFilters(); renderCpuGpuFilters(); renderModelPicks(); renderModelTable(); renderBrandPicks(); renderBrandTable();
+
+    pulseInterval = setInterval(fetchPulseStatus, 60000);
   }
   
   init();
