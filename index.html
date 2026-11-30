@@ -28,7 +28,7 @@
     background: var(--warn-bg); border-bottom: 1px solid var(--warn-line);
     color: var(--warn); font-size: 12px; font-weight: 500;
     display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
-    padding: 8px 16px; text-align: center;
+    padding: 8px 16px; text-align: center; position: relative;
   }
   .pulse-banner svg { width: 14px; height: 14px; flex-shrink: 0; }
   .pulse-btn {
@@ -80,6 +80,26 @@
   .tab-btn:hover { color: var(--text); }
   .tab-btn[aria-selected="true"] { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
 
+  /* ================= 淡红底 鲜红字 跑马灯 ================= */
+  .cyber-countdown {
+    background: #fff0f3; /* 淡红色背景 */
+    border-bottom: 1px solid #fecdd3;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 16px; text-align: center;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 13px; font-weight: 700;
+  }
+  .cyber-countdown .prefix { color: #f43f5e; letter-spacing: 0.5px; }
+  .cyber-countdown .num {
+    color: #e11d48; /* 鲜红 */
+    background: #ffe4e6;
+    padding: 1px 4px; border-radius: 4px; font-size: 15px;
+    margin: 0 2px;
+  }
+  .cyber-countdown .unit { color: #fb7185; font-size: 12px; margin-right: 2px; }
+  .cyber-countdown .blink { color: #e11d48; margin-left: 4px; font-size: 15px; animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
   /* ================= 主体内容 ================= */
   .wrap { max-width: 800px; margin: 0 auto; padding: 16px; }
   .view { display: none; }
@@ -97,20 +117,49 @@
   .filter-chip { flex-shrink: 0; min-height: 32px; padding: 0 12px; border-radius: 100px; font-size: 12px; color: var(--text-2); border: 1px solid var(--line); background: var(--surface); }
   .filter-chip[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
 
+  /* ================= 重构后的机型卡片 (三行布局) ================= */
   .picks { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
-  .pick { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); width: 100%; text-align: left; }
+  
+  .pick { 
+    display: flex; flex-direction: column; gap: 8px; 
+    padding: 14px; border-radius: var(--radius-sm); 
+    border: 1px solid var(--line); background: var(--surface); 
+    width: 100%; text-align: left; 
+  }
   .pick[aria-pressed="true"] { border-color: var(--text); background: #fafafa; box-shadow: 0 0 0 1px var(--text); }
   .pick[disabled] { opacity: .45; pointer-events: none; }
-  .pick-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
-  .pick-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pick-sub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* 第一行：标题 + 点赞 */
+  .pick-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .pick-title { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.4; word-break: break-all; }
   
-  .pick-right { text-align: right; flex-shrink: 0; margin-left: 12px; display: flex; align-items: center; gap: 12px; }
-  .pick-info { display: flex; flex-direction: column; align-items: flex-end; }
-  .pick-price { font-size: 14px; font-weight: 600; }
+  /* 第二行：配置 */
+  .pick-sub { font-size: 13px; color: var(--text-3); line-height: 1.4; word-break: break-all; }
+
+  /* 第三行：价格 + 品牌 + 按钮 */
+  .pick-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 4px; }
+  .pick-price-group { display: flex; flex-direction: column; gap: 2px; }
+  .pick-price { font-size: 16px; font-weight: 700; color: var(--text); }
   .pick-brand { font-size: 11px; color: var(--text-3); }
 
-  .like-btn { display: flex; align-items: center; gap: 3px; color: var(--text-3); font-size: 12px; font-weight: 600; transition: all .2s; padding: 4px; border-radius: 6px; }
+  .detail-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 110px; height: 32px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; text-decoration: none; transition: all .15s;
+    white-space: nowrap; border: 1px solid transparent; box-sizing: border-box;
+  }
+  .detail-btn.type-self { background: var(--text); color: #fff; }
+  .detail-btn.type-self:hover { background: #000; }
+  .detail-btn.type-auth { background: var(--text-2); color: #fff; }
+  .detail-btn.type-auth:hover { background: var(--text); }
+  .detail-btn.type-third { background: #f4f4f5; color: var(--text-2); }
+  .detail-btn.type-third:hover { background: #e4e4e7; color: var(--text); }
+  .detail-btn.type-offline { background: #f4f4f5; color: var(--text-3); text-decoration: line-through; cursor: not-allowed; opacity: .7; }
+  .detail-btn.type-default { background: #f4f4f5; color: var(--text-2); }
+  .detail-btn.type-default:hover { background: #e4e4e7; color: var(--text); }
+
+  /* 点赞 */
+  .like-btn { display: flex; align-items: center; gap: 3px; color: var(--text-3); font-size: 12px; font-weight: 600; transition: all .2s; padding: 4px; border-radius: 6px; flex-shrink: 0; }
   .like-btn:hover { background: #f4f4f5; }
   .like-btn.liked { color: #ef4444; }
   .like-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transition: all .2s; }
@@ -156,7 +205,7 @@
 
   .skeleton { background: linear-gradient(90deg, #f4f4f5 0%, #e4e4e7 50%, #f4f4f5 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
   @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-  .sk-block { height: 68px; width: 100%; border-radius: var(--radius-sm); margin-bottom: 8px; }
+  .sk-block { height: 100px; width: 100%; border-radius: var(--radius-sm); margin-bottom: 8px; }
   
   /* ================= 抽屉与弹窗 ================= */
   .sheet-mask { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.42); opacity: 0; pointer-events: none; transition: opacity .25s; }
@@ -169,7 +218,7 @@
   .sheet-close { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); font-size: 20px; background: #f4f4f5; }
   .sheet-body { overflow-y: auto; padding: 0 20px calc(24px + env(safe-area-inset-bottom)); flex: 1; }
 
-  /* 公告 */
+  /* 公告、项目、链接 */
   .ann-item { padding: 16px 0; border-bottom: 1px solid var(--line); }
   .ann-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .ann-title { font-size: 15px; font-weight: 600; }
@@ -179,12 +228,8 @@
   .ann-date { font-size: 11px; color: var(--text-3); margin-top: 10px; }
   .ann-empty { padding: 48px 20px; text-align: center; font-size: 13px; color: var(--text-3); }
 
-  /* 项目和链接卡片 */
   .project-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
-  .project-card {
-    display: flex; flex-direction: column; justify-content: space-between;
-    background: #fafafa; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; text-decoration: none; color: inherit; transition: all .15s; min-height: 120px;
-  }
+  .project-card { display: flex; flex-direction: column; justify-content: space-between; background: #fafafa; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; text-decoration: none; color: inherit; transition: all .15s; min-height: 120px; }
   .project-card:hover { border-color: var(--line-strong); background: #f4f4f5; transform: translateY(-1px); }
   .project-content { flex: 1; }
   .project-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
@@ -193,23 +238,78 @@
   .jump-btn { display: inline-flex; align-items: center; justify-content: center; background: var(--text); color: #fff; font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 6px; transition: background .15s; }
   .project-card:hover .jump-btn { background: var(--text-2); }
   
-  @media (min-width: 600px) {
-    .project-grid { grid-template-columns: 1fr 1fr; }
-  }
+  @media (min-width: 600px) { .project-grid { grid-template-columns: 1fr 1fr; } }
 
-  /* 底部声明 */
+  /* ================= 底部声明 ================= */
   .site-footer {
     text-align: center;
     padding: 32px 16px calc(32px + env(safe-area-inset-bottom));
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-3);
     line-height: 1.8;
   }
+  .footer-links {
+    display: flex; justify-content: center; gap: 12px; margin-top: 12px; flex-wrap: wrap;
+  }
+  .footer-btn {
+    color: var(--text-2);
+    font-size: 12px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--line-strong);
+    transition: color .15s;
+    padding: 4px;
+  }
+  .footer-btn:hover { color: var(--text); text-decoration-color: var(--text); }
+
+  /* 政策长文排版 */
+  .policy-text {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ================= 新手引导 ================= */
+  .guide-wrap { position: fixed; inset: 0; z-index: 2147483640; display: none; overflow: hidden; }
+  .guide-wrap.active { display: block; }
+  .guide-mask-part { position: absolute; background: rgba(0,0,0,0.6); pointer-events: auto; transition: all 0.3s ease; }
+  .guide-highlight { position: absolute; border-radius: 6px; pointer-events: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); transition: all 0.3s ease; }
+  .guide-tooltip { position: absolute; z-index: 2147483647; background: var(--surface); padding: 16px; border-radius: 12px; width: 280px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); transition: all 0.3s ease; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+  .guide-tooltip-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .guide-tooltip-desc { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+  .guide-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .guide-step { font-size: 12px; color: var(--text-3); font-weight: 500; }
+  .guide-btns { display: flex; gap: 8px; }
+  .guide-btn { font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 8px; cursor: pointer; transition: background 0.2s; touch-action: manipulation; -webkit-tap-highlight-color: rgba(0,0,0,0.1); }
+  .guide-btn.skip { color: var(--text-3); background: transparent; }
+  .guide-btn.skip:active { color: var(--text-2); background: #f4f4f5; }
+  .guide-btn.next { background: var(--text); color: #fff; }
+  .guide-btn.next:active { background: #000; }
 </style>
 </head>
 <body>
 
-<!-- 保活横幅 -->
+<div class="guide-wrap" id="guideWrap">
+  <div class="guide-mask-part" id="maskTop"></div>
+  <div class="guide-mask-part" id="maskBottom"></div>
+  <div class="guide-mask-part" id="maskLeft"></div>
+  <div class="guide-mask-part" id="maskRight"></div>
+  <div class="guide-highlight" id="guideHighlight"></div>
+  <div class="guide-tooltip" id="guideTooltip">
+    <div class="guide-tooltip-title" id="guideTitle"></div>
+    <div class="guide-tooltip-desc" id="guideDesc"></div>
+    <div class="guide-actions">
+      <span class="guide-step" id="guideStep"></span>
+      <div class="guide-btns">
+        <button class="guide-btn skip" id="guideSkip">跳过</button>
+        <button class="guide-btn next" id="guideNext">下一步</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="pulse-banner" id="pulseBanner">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
   <span id="pulseText">正在检查数据库活跃状态...</span>
@@ -225,17 +325,13 @@
         所有项目
       </button>
     </div>
-    
-    <!-- 右侧按钮组 -->
     <div class="header-actions" id="headerActions">
-      <!-- 动态生成反馈、客服，最后追加公告 -->
       <button class="icon-btn bell" id="bellBtn" aria-label="查看公告" style="display:none;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="dot" id="bellDot"></span>
       </button>
     </div>
   </div>
-
   <div class="header-row-2">
     <div class="nav-tabs" role="tablist">
       <button class="tab-btn" role="tab" data-tab="models" aria-selected="true">机型比较</button>
@@ -245,6 +341,16 @@
     </div>
   </div>
 </header>
+
+<!-- 淡红底跨年跑马灯 -->
+<div class="cyber-countdown" id="cyberCountdown">
+  <span class="prefix">距离 2027 元旦还有</span>
+  <span id="cd-days" class="num">000</span> <span class="unit">天</span>
+  <span id="cd-hours" class="num">00</span> <span class="unit">时</span>
+  <span id="cd-mins" class="num">00</span> <span class="unit">分</span>
+  <span id="cd-secs" class="num">00</span> <span class="unit">秒</span>
+  <span class="blink">_</span>
+</div>
 
 <main class="wrap">
   <section class="view show" data-view="models">
@@ -300,13 +406,15 @@
   </section>
 </main>
 
-<!-- 底部声明 -->
 <footer class="site-footer">
   <p>目前正在试运营中，可能访问不稳定</p>
-  <p>说明推荐为参考、价格有波动、最终以商家页面为准</p>
+  <div class="footer-links" id="footerLinks">
+    <button class="footer-btn" id="btn-disclaimer" onclick="window.openPolicy('disclaimer', '免责声明')">免责声明</button>
+    <button class="footer-btn" id="btn-privacy" onclick="window.openPolicy('privacy', '隐私政策')">隐私政策</button>
+    <button class="footer-btn" id="btn-terms" onclick="window.openPolicy('terms', '服务条款')">服务条款</button>
+  </div>
 </footer>
 
-<!-- 公告抽屉 -->
 <div class="sheet-mask" id="annMask"></div>
 <div class="sheet" id="annSheet" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
@@ -314,7 +422,6 @@
   <div class="sheet-body" id="annBody"></div>
 </div>
 
-<!-- 项目抽屉 -->
 <div class="sheet-mask" id="projectsMask"></div>
 <div class="sheet" id="projectsSheet" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
@@ -322,12 +429,18 @@
   <div class="sheet-body"><div class="project-grid" id="projectGrid"></div></div>
 </div>
 
-<!-- 链接（反馈/客服）抽屉 -->
 <div class="sheet-mask" id="linksMask"></div>
 <div class="sheet" id="linksSheet" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
   <div class="sheet-header"><div class="sheet-title" id="linksTitle">选项</div><button class="sheet-close" id="linksClose">×</button></div>
   <div class="sheet-body"><div class="project-grid" id="linksGrid"></div></div>
+</div>
+
+<div class="sheet-mask" id="policyMask"></div>
+<div class="sheet" id="policySheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><div class="sheet-title" id="policyTitle">条款</div><button class="sheet-close" id="policyClose">×</button></div>
+  <div class="sheet-body"><div class="policy-text" id="policyText"></div></div>
 </div>
 
 <script>
@@ -342,12 +455,13 @@
   const SEEN_KEY = 'junjan.seen.v1';
   const LIKED_MODELS_KEY = 'junjan.liked_models.v1';
   const LIKED_BRANDS_KEY = 'junjan.liked_brands.v1';
+  const GUIDE_KEY = 'junjan.guide_shown.v1';
 
   const state = { selectedModels: [], selectedBrands: [], filterBrand: 'all', filterCpu: 'all', filterGpu: 'all', search: '' };
   const data = { 
     brands: [], models: [], groupedModels: [], brandById: {}, 
     announcements: [], projects: [], modelLikes: {}, 
-    links: { feedback: [], service: [] } 
+    links: { feedback: [], service: [] }, settings: {}
   };
 
   const FREEZE_DAYS = 7;
@@ -371,6 +485,168 @@
   
   function getLikedBrands() { try { return JSON.parse(localStorage.getItem(LIKED_BRANDS_KEY) || '[]'); } catch (e) { return []; } }
   function setLikedBrand(id) { try { const arr = getLikedBrands(); if(!arr.includes(id)) { arr.push(id); localStorage.setItem(LIKED_BRANDS_KEY, JSON.stringify(arr)); } } catch(e){} }
+
+  // ================= 2027 元旦倒计时 =================
+  function initCountdown() {
+    const targetDate = new Date('2027-01-01T00:00:00').getTime();
+
+    function update() {
+      const now = new Date().getTime();
+      const distance = targetDate - now;
+
+      if (distance < 0) {
+        $('cyberCountdown').innerHTML = '<span class="prefix">2027 元旦快乐！</span>';
+        return;
+      }
+
+      const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const mins = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+      const secs = Math.floor((distance % (1000 * 60)) / 1000);
+
+      $('cd-days').textContent = String(days).padStart(3, '0');
+      $('cd-hours').textContent = String(hours).padStart(2, '0');
+      $('cd-mins').textContent = String(mins).padStart(2, '0');
+      $('cd-secs').textContent = String(secs).padStart(2, '0');
+    }
+
+    update();
+    setInterval(update, 1000);
+  }
+
+  // ================= 政策弹窗逻辑 =================
+  window.openPolicy = function(key, title) {
+    const text = data.settings[key];
+    if (!text) {
+      alert('该条款暂未配置，请去数据库添加。');
+      return;
+    }
+    $('policyTitle').textContent = title;
+    $('policyText').textContent = text;
+    
+    $('policyMask').classList.add('show');
+    $('policySheet').classList.add('show');
+    document.body.style.overflow = 'hidden';
+  };
+
+  function closePolicy() {
+    $('policyMask').classList.remove('show');
+    $('policySheet').classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  // ================= 新手引导逻辑 =================
+  const guideSteps = [
+    { selector: '#pulseBanner', title: '数据库保活机制', desc: '每次访问网站，都会自动帮作者的数据库续命。当然，你也可以点右侧按钮手动续命！' },
+    { selector: '#projectsBtn', title: '我的其他项目', desc: '点击这里，可以查看作者开发的其他好玩的工具和网站。' },
+    { selector: '#headerActions', title: '联系我们', desc: '遇到问题或者有建议？点这里的反馈或客服来找我。' },
+    { selector: '.nav-tabs', title: '核心功能区', desc: '在这里切换机型对比、品牌对比，以及查看最新的 CPU / 显卡天梯。' },
+    { selector: '#modelPicks', title: '勾选与点赞', desc: '点选 2-3 款机型，下方会自动生成详细参数对比。右侧爱心是点赞，“详情”可跳转购买。' }
+  ];
+  let currentGuideStep = 0;
+  let guideActive = false;
+
+  function startGuide() {
+    if (localStorage.getItem(GUIDE_KEY)) return;
+    setTimeout(() => {
+      guideActive = true;
+      currentGuideStep = 0;
+      $('guideWrap').classList.add('active');
+      document.body.style.overflow = 'hidden';
+      showGuideStep();
+    }, 800);
+  }
+
+  function showGuideStep() {
+    if (!guideActive) return;
+    const step = guideSteps[currentGuideStep];
+    const target = document.querySelector(step.selector);
+    
+    if (!target) { nextGuide(); return; }
+
+    if (step.selector === '#modelPicks') {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    setTimeout(() => {
+      const rect = target.getBoundingClientRect();
+      const padding = 6;
+      const top = Math.max(0, rect.top - padding);
+      const left = Math.max(0, rect.left - padding);
+      const width = rect.width + padding * 2;
+      const height = rect.height + padding * 2;
+      const bottom = top + height;
+      const right = left + width;
+
+      const hl = $('guideHighlight');
+      hl.style.top = top + 'px';
+      hl.style.left = left + 'px';
+      hl.style.width = width + 'px';
+      hl.style.height = height + 'px';
+
+      const winW = window.innerWidth;
+      const winH = window.innerHeight;
+      
+      const mTop = $('maskTop');
+      mTop.style.top = '0px'; mTop.style.left = '0px';
+      mTop.style.width = '100%'; mTop.style.height = Math.max(0, top) + 'px';
+
+      const mBottom = $('maskBottom');
+      mBottom.style.top = bottom + 'px'; mBottom.style.left = '0px';
+      mBottom.style.width = '100%'; mBottom.style.height = Math.max(0, winH - bottom) + 'px';
+
+      const mLeft = $('maskLeft');
+      mLeft.style.top = top + 'px'; mLeft.style.left = '0px';
+      mLeft.style.width = Math.max(0, left) + 'px'; mLeft.style.height = height + 'px';
+
+      const mRight = $('maskRight');
+      mRight.style.top = top + 'px'; mRight.style.left = right + 'px';
+      mRight.style.width = Math.max(0, winW - right) + 'px'; mRight.style.height = height + 'px';
+
+      $('guideTitle').textContent = step.title;
+      $('guideDesc').textContent = step.desc;
+      $('guideStep').textContent = `${currentGuideStep + 1} / ${guideSteps.length}`;
+      $('guideNext').textContent = currentGuideStep === guideSteps.length - 1 ? '完成' : '下一步';
+
+      const tooltipHeight = 160;
+      const tooltipWidth = 280;
+      let tTop = bottom + 16;
+      if (tTop + tooltipHeight > winH) tTop = top - tooltipHeight - 16;
+      tTop = Math.max(16, Math.min(winH - tooltipHeight - 16, tTop));
+
+      let tLeft = left + width / 2 - tooltipWidth / 2;
+      tLeft = Math.max(16, Math.min(winW - tooltipWidth - 16, tLeft));
+
+      const tooltip = $('guideTooltip');
+      tooltip.style.top = tTop + 'px';
+      tooltip.style.left = tLeft + 'px';
+
+    }, step.selector === '#modelPicks' ? 300 : 0);
+  }
+
+  function nextGuide() {
+    currentGuideStep++;
+    if (currentGuideStep >= guideSteps.length) {
+      endGuide();
+    } else {
+      showGuideStep();
+    }
+  }
+
+  function endGuide() {
+    guideActive = false;
+    $('guideWrap').classList.remove('active');
+    document.body.style.overflow = '';
+    try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {}
+  }
+
+  function initGuideEvents() {
+    $('guideNext').onclick = nextGuide;
+    $('guideSkip').onclick = endGuide;
+    document.querySelectorAll('.guide-mask-part').forEach(el => { el.onclick = endGuide; });
+    window.addEventListener('resize', () => { if (guideActive) showGuideStep(); });
+    window.addEventListener('scroll', () => { if (guideActive) showGuideStep(); }, { passive: true });
+  }
 
   // ================= 链接与头部按钮 =================
   async function loadExternalLinks() {
@@ -398,12 +674,10 @@
       actionsWrap.appendChild(a);
     };
 
-    // 只要有反馈数据，就显示反馈按钮
     if (data.links.feedback.length > 0) {
       makeBtn('feedback', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`, '意见反馈');
     }
 
-    // 客服按钮：无条件强制显示！
     makeBtn('service', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>`, '联系客服');
 
     actionsWrap.appendChild(bellBtn);
@@ -412,19 +686,12 @@
 
   function openLinksSheet(type) {
     let list = data.links[type] ? data.links[type].slice() : [];
-    
     if (type === 'service') {
-      list.unshift({
-        name: '网址异常问题解决人员',
-        description: '如遇网址不可用、排版异常等问题，请联系我们',
-        url: 'https://qm.qq.com/q/V6rcQZfOCI'
-      });
+      list.unshift({ name: 'QQ 快捷联系', description: '点击直接跳转 QQ 加好友', url: 'https://qm.qq.com/q/V6rcQZfOCI' });
     }
-    
     if (!list.length) return;
     
     $('linksTitle').textContent = type === 'feedback' ? '意见反馈' : '联系客服';
-    
     const grid = $('linksGrid');
     grid.innerHTML = list.map(item => {
       let url = item.url || '#';
@@ -448,7 +715,6 @@
     $('linksSheet').classList.remove('show');
     document.body.style.overflow = '';
   }
-  // ================================================
 
   // ================= 保活逻辑 =================
   async function fetchPulseStatus() {
@@ -490,8 +756,34 @@
     await sb.rpc('pulse_db');
     fetchPulseStatus();
   }
-  // ================================================
 
+  // ================= 全局设置与声明 =================
+  async function loadSiteSettings() {
+    if (!sb) return;
+    const { data: rows } = await sb.from('site_settings').select('*');
+    if (rows) {
+      data.settings = {};
+      rows.forEach(r => { data.settings[r.key] = r.value; });
+      
+      if (!data.settings.disclaimer) {
+        $('btn-disclaimer').style.display = 'none';
+      }
+      if (!data.settings.privacy || data.settings.privacy.trim() === '') {
+        $('btn-privacy').style.display = 'none';
+      }
+      if (!data.settings.terms || data.settings.terms.trim() === '') {
+        $('btn-terms').style.display = 'none';
+      }
+
+      if ($('btn-disclaimer').style.display === 'none' && 
+          $('btn-privacy').style.display === 'none' && 
+          $('btn-terms').style.display === 'none') {
+        $('footerLinks').style.display = 'none';
+      }
+    }
+  }
+
+  // ================= 数据处理 =================
   function buildGroupedData(models) {
     const groups = {};
     models.forEach(m => {
@@ -504,7 +796,13 @@
       const vars = g.variants;
       const getVals = prop => uniq(vars.map(v => v[prop]));
       const cpus = getVals('cpu'), gpus = getVals('gpu'), rams = getVals('ram'), storages = getVals('storage'), screens = getVals('screen'), weights = getVals('weight_kg'), batteries = getVals('battery_wh'), notes = getVals('note');
-      const prices = vars.map(v => v.price).filter(p => p != null);
+      const prices = vars.map(v => Number(v.price)).filter(p => p > 0);
+      
+      const detailUrls = uniq(vars.map(v => v.detail_url));
+      const detailUrl = detailUrls.length > 0 ? detailUrls[0] : '';
+      
+      const detailTypes = uniq(vars.map(v => v.detail_type));
+      const detailType = detailTypes.length > 0 ? detailTypes[0] : '';
 
       let ramStr = '—';
       if (rams.length > 0) {
@@ -526,7 +824,7 @@
         priceStr = minP === maxP ? '¥' + minP.toLocaleString('zh-CN') : '¥' + minP.toLocaleString('zh-CN') + '-' + maxP.toLocaleString('zh-CN');
       }
 
-      return { group_id: g.group_id, brand_id: g.brand_id, name: g.name, cpus, gpus, rams: ramStr, storages: storageStr, screens, weights, batteries, prices, priceStr, notes, _variants: vars };
+      return { group_id: g.group_id, brand_id: g.brand_id, name: g.name, cpus, gpus, rams: ramStr, storages: storageStr, screens, weights, batteries, prices, priceStr, notes, detailUrl, detailType, _variants: vars };
     });
   }
 
@@ -554,6 +852,9 @@
 
     $('linksClose').addEventListener('click', closeLinksSheet);
     $('linksMask').addEventListener('click', closeLinksSheet);
+
+    $('policyClose').addEventListener('click', closePolicy);
+    $('policyMask').addEventListener('click', closePolicy);
   }
 
   async function loadAnnouncements() {
@@ -654,20 +955,35 @@
       const likes = data.modelLikes[g.group_id] || 0;
       const isLiked = likedModels.includes(g.group_id);
       const heartSvg = `<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+      
+      let detailBtnHtml = '';
+      if (g.detailType === 'offline') {
+        detailBtnHtml = `<span class="detail-btn type-offline" onclick="event.stopPropagation()">疑似下架</span>`;
+      } else if (g.detailType === 'self' && g.detailUrl) {
+        detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-self" onclick="event.stopPropagation()">自营/旗舰详情</a>`;
+      } else if (g.detailType === 'auth' && g.detailUrl) {
+        detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-auth" onclick="event.stopPropagation()">授权店详情</a>`;
+      } else if (g.detailType === 'third' && g.detailUrl) {
+        detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-third" onclick="event.stopPropagation()">第三方店铺详情</a>`;
+      } else if (g.detailUrl) {
+        detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-default" onclick="event.stopPropagation()">查看详情</a>`;
+      }
 
+      // 采用三行重构版结构
       return `<button class="pick" data-id="${g.group_id}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''} onclick="window.toggleModelSelect('${g.group_id}')">
-        <div class="pick-left">
+        <div class="pick-header">
           <div class="pick-title">${escapeHtml(g.name)}</div>
-          <div class="pick-sub">${escapeHtml(subParts.join(' · '))}</div>
-        </div>
-        <div class="pick-right">
           <div class="like-btn ${isLiked ? 'liked' : ''}" onclick="window.likeModel(event, '${g.group_id}')">
             ${heartSvg} <span>${likes}</span>
           </div>
-          <div class="pick-info">
-            <div class="pick-price">${g.priceStr}</div>
-            <div class="pick-brand">${escapeHtml(brand ? brand.name : '')}</div>
+        </div>
+        <div class="pick-sub">${escapeHtml(subParts.join(' · '))}</div>
+        <div class="pick-footer">
+          <div class="pick-price-group">
+            <span class="pick-brand">${escapeHtml(brand ? brand.name : '')}</span>
+            <span class="pick-price">${g.priceStr}</span>
           </div>
+          ${detailBtnHtml}
         </div>
       </button>`;
     }).join('');
@@ -823,13 +1139,15 @@
   }
 
   async function init() {
-    bindTabs(); bindSheets(); bindEvents();
+    bindTabs(); bindSheets(); bindEvents(); initGuideEvents(); initCountdown();
     if (!sb) return;
     
     silentPulse(); 
     
-    await Promise.all([loadAnnouncements(), loadProjects(), loadBrands(), loadModels(), loadExternalLinks()]);
+    await Promise.all([loadAnnouncements(), loadProjects(), loadBrands(), loadModels(), loadExternalLinks(), loadSiteSettings()]);
     renderBrandFilters(); renderCpuGpuFilters(); renderModelPicks(); renderModelTable(); renderBrandPicks(); renderBrandTable();
+
+    startGuide();
 
     pulseInterval = setInterval(fetchPulseStatus, 60000);
   }
