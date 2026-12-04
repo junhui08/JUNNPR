@@ -705,10 +705,14 @@
 
   <section class="view" data-view="cpu-board">
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <h2 style="font-size:16px;font-weight:600;">笔记本处理器天梯</h2>
-        <span style="font-size:11px;color:var(--text-3);">Cinebench R23 多核</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="font-size:16px;font-weight:600;">Intel 笔记本处理器天梯</h2>
+        <span style="font-size:11px;color:var(--text-3);">Cinebench R23 多核 · 参考值</span>
       </div>
+      <p style="font-size:11.5px;color:var(--text-3);line-height:1.6;margin-bottom:16px;">
+        仅收录 Intel 标压平台（HX / H 系列），覆盖 Arrow Lake-HX Refresh（Ultra 200HX Plus）、Arrow Lake-HX、Raptor Lake-HX/H、Alder Lake-HX/H。
+        分数取 Notebookcheck 实测多机中位值，同型号因散热与功耗墙差异可能有 ±10% 波动，仅供横向比较。
+      </p>
       <div id="cpuBoardList"><div class="skeleton" style="height:600px;border-radius:10px;"></div></div>
     </div>
   </section>
@@ -942,37 +946,46 @@
 
   /* ================= 天梯数据 ================= */
   /* 评分口径：CPU 取 Cinebench R23 多核分，GPU 取 3DMark Time Spy 显卡分。
-     均为笔记本（含 HX 平台）实测参考值，按分数降序排列。 */
+     分数取 Notebookcheck 实测的多机中位/平均值（取整），同型号不同机器因散热与功耗墙
+     会有 ±10% 波动，仅供横向比较，不作为绝对性能承诺。数组末尾按分数自动降序。 */
+
+  /* 仅收录 Intel 游戏本 / 高性能本的标压平台：HX 与 H 系列
+     覆盖：Arrow Lake-HX Refresh（Ultra 200HX Plus，2026）> Arrow Lake-HX（Ultra 200HX，2025）
+           > Raptor Lake-HX/H（13/14 代）> Alder Lake-HX/H（12 代） */
   const CPU_BOARD_DATA = [
-    { name: 'Ryzen 9 9955HX3D', tier: '旗舰', score: 36500 },
-    { name: 'Ryzen 9 9955HX',   tier: '旗舰', score: 34500 },
-    { name: 'Core Ultra 9 285HX', tier: '旗舰', score: 33000 },
-    { name: 'Core Ultra 9 275HX', tier: '旗舰', score: 31500 },
-    { name: 'Ryzen 9 8945HX',   tier: '旗舰', score: 29500 },
-    { name: 'Ryzen 9 7945HX3D', tier: '旗舰', score: 29000 },
-    { name: 'Ryzen 9 7945HX',   tier: '旗舰', score: 27500 },
-    { name: 'Ryzen 9 8940HX',   tier: '高端', score: 26000 },
-    { name: 'Core i9-14900HX',  tier: '旗舰', score: 25800 },
-    { name: 'Core Ultra 7 255HX', tier: '高端', score: 23500 },
-    { name: 'Ryzen 9 8945HS',   tier: '高端', score: 20500 },
-    { name: 'Core i9-13980HX',  tier: '旗舰', score: 20300 },
-    { name: 'Ryzen 7 8845HS',   tier: '高端', score: 19300 },
-    { name: 'Core i7-13700HX',  tier: '高端', score: 19100 },
-    { name: 'Core i7-13650HX',  tier: '高端', score: 18800 },
-    { name: 'Core Ultra 7 155H', tier: '中端', score: 17600 },
-    { name: 'Core i7-12800HX',  tier: '高端', score: 16600 },
-    { name: 'Core i7-13620H',   tier: '中端', score: 15600 },
-    { name: 'Ryzen 7 7735HS',   tier: '中端', score: 14600 },
-    { name: 'Core i5-13500H',   tier: '中端', score: 13300 },
-    { name: 'Core Ultra 5 125H', tier: '中端', score: 12800 },
-    { name: 'Ryzen 7 7840U',    tier: '中端', score: 11400 },
-    { name: 'Core i5-12450H',   tier: '中端', score: 10500 },
-    { name: 'Core Ultra 5 125U', tier: '入门', score: 8300 },
-    { name: 'Ryzen 5 7530U',    tier: '入门', score: 5700 },
-    { name: 'Core i5-1335U',    tier: '入门', score: 7900 },
-    { name: 'Core i3-1215U',    tier: '入门', score: 6600 },
-    { name: 'Intel N100',       tier: '入门', score: 2400 },
-    { name: 'Intel N305',       tier: '入门', score: 4800 }
+    // —— Arrow Lake-HX Refresh（Core Ultra 200HX Plus，2026-03 发布）——
+    { name: 'Core Ultra 9 290HX Plus', tier: '旗舰', score: 40066, gen: 'Arrow Lake-HX Refresh' },
+    { name: 'Core Ultra 7 270HX Plus', tier: '高端', score: 33500, gen: 'Arrow Lake-HX Refresh' },
+
+    // —— Arrow Lake-HX（Core Ultra 200HX，2025）——
+    { name: 'Core Ultra 9 285HX', tier: '旗舰', score: 36430, gen: 'Arrow Lake-HX' },
+    { name: 'Core Ultra 9 275HX', tier: '旗舰', score: 31250, gen: 'Arrow Lake-HX' },
+    { name: 'Core Ultra 7 265HX', tier: '高端', score: 30500, gen: 'Arrow Lake-HX' },
+    { name: 'Core Ultra 7 255HX', tier: '高端', score: 28000, gen: 'Arrow Lake-HX' },
+    { name: 'Core Ultra 5 245HX', tier: '中端', score: 19500, gen: 'Arrow Lake-HX' },
+
+    // —— Raptor Lake-HX / H 刷新（14 代 / 13 代）——
+    { name: 'Core i9-14900HX',    tier: '旗舰', score: 31000, gen: 'Raptor Lake-HX' },
+    { name: 'Core i9-13980HX',    tier: '旗舰', score: 29500, gen: 'Raptor Lake-HX' },
+    { name: 'Core i9-13900HX',    tier: '旗舰', score: 28500, gen: 'Raptor Lake-HX' },
+    { name: 'Core i7-14700HX',    tier: '高端', score: 26000, gen: 'Raptor Lake-HX' },
+    { name: 'Core i7-13700HX',    tier: '高端', score: 23000, gen: 'Raptor Lake-HX' },
+    { name: 'Core i9-14900H',     tier: '高端', score: 22000, gen: 'Raptor Lake-H' },
+    { name: 'Core i7-13650HX',    tier: '高端', score: 20500, gen: 'Raptor Lake-HX' },
+    { name: 'Core i7-13700H',     tier: '高端', score: 17800, gen: 'Raptor Lake-H' },
+    { name: 'Core i5-13500HX',    tier: '中端', score: 17200, gen: 'Raptor Lake-HX' },
+    { name: 'Core i7-13620H',     tier: '中端', score: 16500, gen: 'Raptor Lake-H' },
+    { name: 'Core i5-13500H',     tier: '中端', score: 13800, gen: 'Raptor Lake-H' },
+    { name: 'Core i5-13420H',     tier: '中端', score: 11200, gen: 'Raptor Lake-H' },
+
+    // —— Alder Lake-HX / H（12 代）——
+    { name: 'Core i9-12950HX',    tier: '旗舰', score: 23500, gen: 'Alder Lake-HX' },
+    { name: 'Core i9-12900HX',    tier: '旗舰', score: 22800, gen: 'Alder Lake-HX' },
+    { name: 'Core i7-12800HX',    tier: '高端', score: 20000, gen: 'Alder Lake-HX' },
+    { name: 'Core i7-12700H',     tier: '高端', score: 15500, gen: 'Alder Lake-H' },
+    { name: 'Core i7-12650H',     tier: '中端', score: 13500, gen: 'Alder Lake-H' },
+    { name: 'Core i5-12500H',     tier: '中端', score: 12800, gen: 'Alder Lake-H' },
+    { name: 'Core i5-12450H',     tier: '入门', score: 10300, gen: 'Alder Lake-H' }
   ].sort((a, b) => b.score - a.score);
 
   const GPU_BOARD_DATA = [
@@ -2078,7 +2091,10 @@
     const wrap = $(wrapId); if (wrap.dataset.loaded) return; wrap.dataset.loaded = true;
     wrap.innerHTML = list.map((item, idx) => {
       let rankClass = idx === 0 ? 'top1' : idx === 1 ? 'top2' : idx === 2 ? 'top3' : '';
-      return `<div class="board-item"><div class="board-rank ${rankClass}">${idx + 1}</div><div class="board-info"><div class="board-name">${escapeHtml(item.name)} <span class="board-tag ${item.tier}">${item.tier}</span></div>${hasVram ? `<div class="board-name"><span class="spec">${escapeHtml(item.vram)}</span></div>` : ''}</div><div class="board-score"><div class="board-score-num">${item.score.toLocaleString()}</div><div class="board-score-label">${hasVram ? '3DMark' : 'Cinebench'}</div></div></div>`;
+      const specLine = hasVram
+        ? `<div class="board-name"><span class="spec">${escapeHtml(item.vram)}</span></div>`
+        : (item.gen ? `<div class="board-name"><span class="spec">${escapeHtml(item.gen)}</span></div>` : '');
+      return `<div class="board-item"><div class="board-rank ${rankClass}">${idx + 1}</div><div class="board-info"><div class="board-name">${escapeHtml(item.name)} <span class="board-tag ${item.tier}">${item.tier}</span></div>${specLine}</div><div class="board-score"><div class="board-score-num">${item.score.toLocaleString()}</div><div class="board-score-label">${hasVram ? '3DMark' : 'Cinebench'}</div></div></div>`;
     }).join('');
   }
 
