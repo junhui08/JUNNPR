@@ -5,13 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>Jun. NPR · 游戏本选购与天梯</title>
+<script>
+(function(){
+  try {
+    var t = localStorage.getItem('junjan.theme.v1');
+    if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  } catch(e) {}
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
-    --bg: #fafafa; --surface: #ffffff; --text: #18181b; --text-2: #52525b; --text-3: #a1a1aa;
+    --bg: #fafafa; --surface: #ffffff; --surface-2: #f4f4f5; --surface-3: #fafafa;
+    --text: #18181b; --text-2: #52525b; --text-3: #a1a1aa;
     --line: #e4e4e7; --line-strong: #d4d4d8; --ok: #15803d; --ok-bg: #f0fdf4; --danger: #ef4444;
     --warn: #d97706; --warn-bg: #fef3c7; --warn-line: #fde68a;
+    --header-bg: rgba(255,255,255,0.9);
+    --sk-1: #f4f4f5; --sk-2: #e4e4e7;
+    --cd-bg: #fff0f3; --cd-border: #fecdd3; --cd-prefix: #f43f5e;
+    --cd-num: #e11d48; --cd-num-bg: #ffe4e6; --cd-unit: #fb7185;
+    /* 论坛主题色：青蓝 → 深蓝（青蓝端压到 #0e7490，保证白字对比度 5.36:1） */
+    --forum-cyan: #0e7490; --forum-blue: #1e3a8a;
+    --forum-grad: linear-gradient(135deg, #0e7490 0%, #0369a1 45%, #1e3a8a 100%);
+    --forum-glow: rgba(3, 105, 161, .38);
+    --forum-glow-strong: rgba(3, 105, 161, .55);
     --radius: 14px; --radius-sm: 10px;
+  }
+  [data-theme="dark"] {
+    --bg: #09090b; --surface: #141416; --surface-2: #232326; --surface-3: #1a1a1d;
+    --text: #f4f4f5; --text-2: #a1a1aa; --text-3: #71717a;
+    --line: #27272a; --line-strong: #3f3f46; --ok: #4ade80; --ok-bg: #052e16; --danger: #f87171;
+    --warn: #fbbf24; --warn-bg: #2c2109; --warn-line: #4a3a12;
+    --header-bg: rgba(18,18,20,0.88);
+    --sk-1: #1f1f22; --sk-2: #2a2a2e;
+    --cd-bg: #241016; --cd-border: #4c1d24; --cd-prefix: #fb7185;
+    --cd-num: #fda4af; --cd-num-bg: #3f1219; --cd-unit: #f43f5e;
+    /* 暗色下同样收紧对比度（起点 #0e7490，对比度 5.36:1） */
+    --forum-cyan: #0e7490; --forum-blue: #1e3a8a;
+    --forum-grad: linear-gradient(135deg, #0e7490 0%, #075985 50%, #1e3a8a 100%);
+    --forum-glow: rgba(3, 105, 161, .42);
+    --forum-glow-strong: rgba(14, 116, 144, .5);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { -webkit-text-size-adjust: 100%; }
@@ -19,9 +53,10 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.55;
     -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+    transition: background-color .25s ease, color .25s ease;
   }
   button { font: inherit; cursor: pointer; border: none; background: none; color: inherit; -webkit-tap-highlight-color: transparent; }
-  input, select { font: inherit; }
+  input, select, textarea { font: inherit; }
 
   /* ================= 顶部保活横幅 ================= */
   .pulse-banner {
@@ -29,75 +64,125 @@
     color: var(--warn); font-size: 12px; font-weight: 500;
     display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
     padding: 8px 16px; text-align: center; position: relative;
+    transition: background-color .25s, color .25s, border-color .25s;
   }
+  .pulse-banner.danger { background: #fee2e2; border-bottom-color: #fecaca; color: #991b1b; }
+  [data-theme="dark"] .pulse-banner.danger { background: #3f1212; border-bottom-color: #5a1a1a; color: #fca5a5; }
   .pulse-banner svg { width: 14px; height: 14px; flex-shrink: 0; }
   .pulse-btn {
     background: var(--warn); color: #fff; font-size: 12px; font-weight: 600;
     padding: 3px 10px; border-radius: 100px; transition: all .2s;
     display: inline-flex; align-items: center; justify-content: center;
   }
+  [data-theme="dark"] .pulse-btn { color: #18181b; }
   .pulse-btn:active { transform: scale(0.95); }
-  .pulse-btn.cooldown { background: #d4d4d8; color: #71717a; pointer-events: none; }
-  
-  /* ================= 两行导航栏 ================= */
+  .pulse-btn.cooldown { background: var(--line); color: var(--text-3); pointer-events: none; }
+
+  /* ================= 导航栏 ================= */
   .app-header {
     position: sticky; top: 0; z-index: 40;
-    background: rgba(255,255,255,0.9); backdrop-filter: saturate(180%) blur(12px);
+    background: var(--header-bg); backdrop-filter: saturate(180%) blur(12px);
     -webkit-backdrop-filter: saturate(180%) blur(12px);
     border-bottom: 1px solid var(--line);
     padding-top: env(safe-area-inset-top);
+    transition: background-color .25s, border-color .25s;
   }
   .header-row-1 {
     max-width: 800px; margin: 0 auto; padding: 0 16px;
-    height: 52px; display: flex; align-items: center; justify-content: space-between;
+    height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .logo-group { display: flex; align-items: center; gap: 12px; }
-  .logo { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
+  .logo-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
   .logo .mark { color: var(--text-3); font-weight: 500; margin: 0 2px; }
-  
+
   .projects-btn {
     display: flex; align-items: center; gap: 4px;
     font-size: 12px; font-weight: 500; color: var(--text-2);
     padding: 4px 10px; border-radius: 100px;
-    background: #f4f4f5; border: 1px solid transparent;
-    transition: all .15s;
+    background: var(--surface-2); border: 1px solid transparent;
+    transition: all .15s; white-space: nowrap;
   }
-  .projects-btn:hover { background: #e4e4e7; color: var(--text); }
+  .projects-btn:hover { background: var(--line); color: var(--text); }
   .projects-btn svg { width: 14px; height: 14px; }
 
-  .header-actions { display: flex; align-items: center; gap: 4px; }
+  .header-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .icon-btn { position: relative; width: 32px; height: 32px; border-radius: 50%;
-    display: grid; place-items: center; color: var(--text-2); transition: background .15s; text-decoration: none; }
-  .icon-btn:hover { background: #f4f4f5; }
+    display: grid; place-items: center; color: var(--text-2); transition: background .15s; text-decoration: none; flex-shrink: 0; }
+  .icon-btn:hover { background: var(--surface-2); }
   .icon-btn svg { width: 18px; height: 18px; }
   .bell .dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px;
-    border-radius: 50%; background: var(--danger); border: 2px solid #fff; display: none; }
+    border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); display: none; }
   .bell .dot.show { display: block; }
 
-  .header-row-2 { max-width: 800px; margin: 0 auto; padding: 0 16px 8px; }
-  .nav-tabs { display: flex; background: #f4f4f5; border-radius: 8px; padding: 3px; }
-  .tab-btn { flex: 1; text-align: center; padding: 8px 0; font-size: 13px; font-weight: 500; border-radius: 6px; color: var(--text-2); transition: all .18s; white-space: nowrap; }
-  .tab-btn:hover { color: var(--text); }
-  .tab-btn[aria-selected="true"] { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .auth-btn {
+    height: 30px; padding: 0 12px; border-radius: 100px;
+    background: var(--text); color: var(--surface);
+    font-size: 12px; font-weight: 600; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: opacity .15s;
+  }
+  .auth-btn:active { opacity: .75; }
+  .auth-avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 16px; line-height: 1;
+    background: var(--surface-2); border: 1px solid var(--line);
+    transition: all .15s;
+  }
+  .auth-avatar:active { transform: scale(0.94); }
 
-  /* ================= 淡红底 鲜红字 跑马灯 ================= */
+  .header-row-2 { max-width: 800px; margin: 0 auto; padding: 0 16px 8px; }
+  .nav-tabs { display: flex; background: var(--surface-2); border-radius: 8px; padding: 3px; }
+  .tab-btn { flex: 1; text-align: center; padding: 8px 0; font-size: 13px; font-weight: 500; border-radius: 6px; color: var(--text-2); transition: all .18s; white-space: nowrap; min-width: 0; }
+  /* 手机端：5 个标签等宽压缩，字号略缩，不换行不横滚 */
+  @media (max-width: 560px) {
+    .nav-tabs { padding: 3px; }
+    .tab-btn { flex: 1 1 0; min-width: 0; padding: 8px 2px; font-size: 11.5px; }
+    .tab-btn.tab-forum { flex: 1 1 0; padding: 8px 2px; font-size: 12px; letter-spacing: 0; }
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  /* ================= 论坛标签：类登录按钮的实心高对比风格 ================= */
+  .tab-btn.tab-forum {
+    flex: 1;                      /* 与其他标签等宽，保持整齐对齐 */
+    padding: 8px 0; margin: 0;
+    font-weight: 700; letter-spacing: .5px;
+    color: #fff; border-radius: 6px;
+    background: var(--forum-grad);
+    box-shadow: 0 2px 10px var(--forum-glow), inset 0 1px 0 rgba(255,255,255,.25);
+    transition: transform .16s, box-shadow .16s, filter .16s;
+  }
+  .tab-btn.tab-forum:hover { filter: brightness(1.06); box-shadow: 0 3px 16px var(--forum-glow-strong), inset 0 1px 0 rgba(255,255,255,.3); }
+  .tab-btn.tab-forum:active { transform: scale(.96); }
+  /* 选中态：保持渐变，加白色描边强调 */
+  .tab-btn.tab-forum[aria-selected="true"] {
+    background: var(--forum-grad);
+    color: #fff; font-weight: 700;
+    box-shadow: 0 3px 18px var(--forum-glow-strong), 0 0 0 2px rgba(255,255,255,.85), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+
+  @media (max-width: 420px) {
+    .projects-btn-text { display: none; }
+    .projects-btn { padding: 4px 6px; }
+    .logo-group { gap: 8px; }
+  }
+
+  /* ================= 倒计时 ================= */
   .cyber-countdown {
-    background: #fff0f3; /* 淡红色背景 */
-    border-bottom: 1px solid #fecdd3;
-    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--cd-bg); border-bottom: 1px solid var(--cd-border);
+    display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
     padding: 8px 16px; text-align: center;
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
     font-size: 13px; font-weight: 700;
+    transition: background-color .25s, border-color .25s;
   }
-  .cyber-countdown .prefix { color: #f43f5e; letter-spacing: 0.5px; }
+  .cyber-countdown .prefix { color: var(--cd-prefix); letter-spacing: 0.5px; }
   .cyber-countdown .num {
-    color: #e11d48; /* 鲜红 */
-    background: #ffe4e6;
-    padding: 1px 4px; border-radius: 4px; font-size: 15px;
-    margin: 0 2px;
+    color: var(--cd-num); background: var(--cd-num-bg);
+    padding: 1px 4px; border-radius: 4px; font-size: 15px; margin: 0 2px;
   }
-  .cyber-countdown .unit { color: #fb7185; font-size: 12px; margin-right: 2px; }
-  .cyber-countdown .blink { color: #e11d48; margin-left: 4px; font-size: 15px; animation: blink 1s step-end infinite; }
+  .cyber-countdown .unit { color: var(--cd-unit); font-size: 12px; margin-right: 2px; }
+  .cyber-countdown .blink { color: var(--cd-num); margin-left: 4px; font-size: 15px; animation: blink 1s step-end infinite; }
   @keyframes blink { 50% { opacity: 0; } }
 
   /* ================= 主体内容 ================= */
@@ -106,89 +191,278 @@
   .view.show { display: block; animation: fade .22s ease; }
   @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; overflow: hidden; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; overflow: hidden; transition: background-color .25s, border-color .25s; }
 
-  .search { width: 100%; height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); font-size: 16px; outline: none; margin-bottom: 14px; }
+  .search { width: 100%; height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 16px; outline: none; margin-bottom: 14px; }
   .filter-row { display: flex; gap: 8px; margin-bottom: 14px; }
   .filter-select { flex: 1; min-width: 0; height: 40px; padding: 0 30px 0 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); font-size: 16px; color: var(--text); outline: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; text-overflow: ellipsis; }
   .filter-select.active { border-color: var(--text); font-weight: 500; }
   .chip-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; }
   .chip-scroll::-webkit-scrollbar { display: none; }
   .filter-chip { flex-shrink: 0; min-height: 32px; padding: 0 12px; border-radius: 100px; font-size: 12px; color: var(--text-2); border: 1px solid var(--line); background: var(--surface); }
-  .filter-chip[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
+  .filter-chip[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
 
-  /* ================= 重构后的机型卡片 (三行布局) ================= */
-  .picks { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
-  
-  .pick { 
-    display: flex; flex-direction: column; gap: 8px; 
-    padding: 14px; border-radius: var(--radius-sm); 
-    border: 1px solid var(--line); background: var(--surface); 
-    width: 100%; text-align: left; 
+  /* ================= 选择计数行 ================= */
+  .sel-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; min-height: 28px; }
+  .sel-label { font-size: 12px; color: var(--text-3); line-height: 1.4; }
+  .clear-btn {
+    flex-shrink: 0; height: 26px; padding: 0 10px; border-radius: 100px;
+    font-size: 12px; font-weight: 500; color: var(--text-2);
+    background: var(--surface-2); border: 1px solid var(--line);
+    transition: background .15s, color .15s;
   }
-  .pick[aria-pressed="true"] { border-color: var(--text); background: #fafafa; box-shadow: 0 0 0 1px var(--text); }
+  .clear-btn:hover { background: var(--line); color: var(--text); }
+  .clear-btn:active { transform: scale(.96); }
+
+  /* ================= 机型卡片 ================= */
+  .picks { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+
+  .pick {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--line); background: var(--surface);
+    width: 100%; text-align: left;
+    transition: background-color .25s, border-color .25s;
+  }
+  .pick[aria-pressed="true"] { border-color: var(--text); background: var(--surface-3); box-shadow: 0 0 0 1px var(--text); }
   .pick[disabled] { opacity: .45; pointer-events: none; }
 
-  /* 第一行：标题 + 点赞 */
   .pick-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .pick-title { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.4; word-break: break-all; }
-  
-  /* 第二行：配置 */
   .pick-sub { font-size: 13px; color: var(--text-3); line-height: 1.4; word-break: break-all; }
-
-  /* 第三行：价格 + 品牌 + 按钮 */
-  .pick-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 4px; }
+  
+  .pick-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 4px; gap: 8px; }
   .pick-price-group { display: flex; flex-direction: column; gap: 2px; }
   .pick-price { font-size: 16px; font-weight: 700; color: var(--text); }
   .pick-brand { font-size: 11px; color: var(--text-3); }
 
-  .detail-btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 110px; height: 32px; border-radius: 6px;
+  /* ================= 品牌选择标签 ================= */
+  /* 原先缺少 .brand-pick 样式：flex 容器内会被压缩导致尾部（心形+数字）被裁切 */
+  .brand-pick {
+    display: inline-flex; align-items: center; gap: 6px;
+    flex: 0 0 auto;                 /* 不缩小、不撑满，防止被 flex 压扁 */
+    padding: 6px 12px; border-radius: 100px;
+    border: 1px solid var(--line); background: var(--surface);
+    font-size: 13px; color: var(--text); line-height: 1.2;
+    cursor: pointer; user-select: none;
+    transition: border-color .15s, background .15s;
+    white-space: nowrap;            /* 名称不换行 */
+  }
+  .brand-pick:hover { background: var(--surface-2); }
+  .brand-pick[aria-pressed="true"] {
+    border-color: var(--text); background: var(--surface-3);
+    box-shadow: 0 0 0 1px var(--text);
+  }
+  .brand-pick[disabled] { opacity: .45; pointer-events: none; }
+  .brand-pick-name { flex-shrink: 0; font-weight: 600; }
+
+  /* ================= 论坛 ================= */
+  .forum-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .forum-title-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  /* 论坛页标题：纯文字，不加渐变色，跟随主题正文字色 */
+  .forum-h2 { font-size: 16px; font-weight: 700; margin: 0; color: var(--text); }
+  /* 标题后缀「Beta+」：与"论坛"同一视觉行，Beta 略小、紧跟在右侧 */
+  .forum-h2 .forum-beta {
+    display: inline-flex;
+    align-items: center;          /* + 在 Beta 盒子内垂直居中 */
+    gap: 2px;
+    margin-left: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .3px;
+    color: var(--text-3);
+    line-height: 1;
+    /* 中文方块字无字母基线，用 middle 定位到"论坛"视觉中心附近 */
+    vertical-align: middle;
+    /* 向下微调：让 Beta+ 落在"论坛"的右下侧 */
+    position: relative;
+    top: 2px;
+  }
+  .forum-h2 .forum-plus {
+    /* 排在 Beta 文字右侧，随 flex 垂直居中，不单独定位 */
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--forum-cyan);
+  }
+  .forum-sub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .forum-new-btn {
+    flex: 0 0 auto; height: 34px; padding: 0 14px; border-radius: 100px;
+    font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap;
+    background: var(--forum-grad);
+    box-shadow: 0 2px 10px var(--forum-glow);
+    transition: transform .15s, filter .15s;
+  }
+  .forum-new-btn:active { transform: scale(.95); filter: brightness(1.1); }
+
+  /* 发帖按钮左侧的按钮组 */
+  .forum-head-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .forum-guideline-btn {
+    flex: 0 0 auto; height: 34px; padding: 0 14px; border-radius: 100px;
+    font-size: 13px; font-weight: 600; white-space: nowrap;
+    color: var(--text-2); background: var(--surface-2);
+    border: 1px solid var(--line);
+    transition: background .15s, color .15s, border-color .15s, transform .15s;
+  }
+  .forum-guideline-btn:hover { color: var(--text); background: var(--line); border-color: var(--line-strong); }
+  .forum-guideline-btn:active { transform: scale(.95); }
+
+  .forum-cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .forum-cats::-webkit-scrollbar { display: none; }
+  .forum-cat {
+    flex: 0 0 auto; padding: 6px 14px; border-radius: 100px; font-size: 13px; cursor: pointer;
+    background: var(--surface-2); color: var(--text-2); border: 1px solid transparent;
+    white-space: nowrap; transition: all .15s; user-select: none;
+  }
+  .forum-cat[aria-selected="true"] { background: var(--text); color: var(--surface); font-weight: 600; }
+
+  .forum-list { display: flex; flex-direction: column; gap: 8px; }
+  .forum-item {
+    display: flex; gap: 12px; padding: 12px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--line); cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .forum-item:hover { border-color: var(--line-strong); background: var(--surface-2); }
+  .forum-avatar {
+    flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 18px;
+    background: var(--surface-2); border: 1px solid var(--line);
+  }
+  .forum-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .forum-item-title { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.4; word-break: break-word; }
+  .forum-item-preview { font-size: 12px; color: var(--text-3); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .forum-item-meta { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--text-3); flex-wrap: wrap; }
+  .forum-cat-tag { padding: 1px 7px; border-radius: 4px; background: var(--surface-3); color: var(--text-2); font-weight: 600; }
+  .forum-pin { color: #f5a524; font-weight: 700; }
+
+  /* 论坛点赞按钮：沿用帖子卡片内的淡色文字按钮，点击后变红 */
+  .forum-like-btn {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 6px; margin: -2px 0;
+    font-size: 11px; font-weight: 600; color: var(--text-3);
+    border-radius: 100px; background: transparent;
+    transition: color .15s, background .15s;
+    line-height: 1.4;
+  }
+  .forum-like-btn:hover { color: #ef4444; background: var(--surface-2); }
+  .forum-like-btn:active { transform: scale(.92); }
+  .forum-like-btn.liked { color: #ef4444; }
+  .forum-like-btn.liked span { color: #ef4444; }
+  /* 详情页头部是 12px 灰字，这里对齐字号 */
+  .thread-meta .forum-like-btn { font-size: 12px; }
+
+  .thread-body { flex: 1; overflow-y: auto; padding: 16px; -webkit-overflow-scrolling: touch; }
+  .thread-post-title { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px; word-break: break-word; }
+  .thread-meta { display: flex; gap: 10px; font-size: 12px; color: var(--text-3); margin-bottom: 12px; flex-wrap: wrap; }
+  .thread-content { font-size: 14px; line-height: 1.7; color: var(--text); white-space: pre-wrap; word-break: break-word; margin-bottom: 18px; }
+  .thread-divider { height: 1px; background: var(--line); margin: 0 0 14px; }
+  .thread-replies-title { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 10px; }
+  .reply-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .reply-item:last-child { border-bottom: none; }
+  .reply-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .reply-user { font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .reply-time { font-size: 11px; color: var(--text-3); flex-shrink: 0; }
+  .reply-content { font-size: 13px; line-height: 1.6; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+
+  /* ---- 论坛移动端适配 ---- */
+  @media (max-width: 560px) {
+    .forum-head { flex-wrap: nowrap; }
+    .forum-sub { display: none; }              /* 窄屏隐藏副标题，给按钮留空间 */
+    .forum-new-btn { height: 32px; padding: 0 12px; font-size: 12px; }
+    .forum-head-actions { gap: 6px; }
+    .forum-guideline-btn { height: 32px; padding: 0 10px; font-size: 12px; }
+    .forum-item { padding: 10px; gap: 10px; }
+    .forum-avatar { width: 32px; height: 32px; font-size: 16px; }
+    .forum-item-title { font-size: 13.5px; }
+    .thread-body { padding: 14px 12px; }
+    .thread-post-title { font-size: 16px; }
+  }
+  @media (max-width: 360px) {
+    .forum-avatar { display: none; }          /* 极窄屏让出空间 */
+    .forum-item-preview { -webkit-line-clamp: 1; }
+    .forum-guideline-btn { padding: 0 8px; font-size: 11px; }  /* 再压缩，避免挤压标题 */
+    .forum-new-btn { padding: 0 10px; }
+  }
+  
+  .pick-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+  .detail-btn, .msg-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    height: 32px; border-radius: 6px; padding: 0 12px;
     font-size: 12px; font-weight: 600; text-decoration: none; transition: all .15s;
     white-space: nowrap; border: 1px solid transparent; box-sizing: border-box;
   }
-  .detail-btn.type-self { background: var(--text); color: #fff; }
-  .detail-btn.type-self:hover { background: #000; }
-  .detail-btn.type-auth { background: var(--text-2); color: #fff; }
-  .detail-btn.type-auth:hover { background: var(--text); }
-  .detail-btn.type-third { background: #f4f4f5; color: var(--text-2); }
-  .detail-btn.type-third:hover { background: #e4e4e7; color: var(--text); }
-  .detail-btn.type-offline { background: #f4f4f5; color: var(--text-3); text-decoration: line-through; cursor: not-allowed; opacity: .7; }
-  .detail-btn.type-default { background: #f4f4f5; color: var(--text-2); }
-  .detail-btn.type-default:hover { background: #e4e4e7; color: var(--text); }
+  .msg-btn { background: var(--surface-2); color: var(--text-2); border-color: var(--line); }
+  .msg-btn:hover { background: var(--line); color: var(--text); }
+  .msg-btn svg { width: 14px; height: 14px; }
+  /* 留言数量徽标 */
+  .msg-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 16px; height: 16px; padding: 0 4px; margin-left: 2px;
+    border-radius: 100px; font-size: 10.5px; font-weight: 700; line-height: 1;
+    background: linear-gradient(135deg, var(--forum-cyan), var(--forum-blue)); color: #fff;
+    box-sizing: border-box;
+  }
 
-  /* 点赞 */
-  .like-btn { display: flex; align-items: center; gap: 3px; color: var(--text-3); font-size: 12px; font-weight: 600; transition: all .2s; padding: 4px; border-radius: 6px; flex-shrink: 0; }
-  .like-btn:hover { background: #f4f4f5; }
+  .detail-btn.type-self { background: var(--text); color: var(--surface); }
+  .detail-btn.type-auth { background: var(--text-2); color: var(--surface); }
+  .detail-btn.type-third { background: var(--surface-2); color: var(--text-2); }
+  .detail-btn.type-third:hover { background: var(--line); color: var(--text); }
+  .detail-btn.type-offline { background: var(--surface-2); color: var(--text-3); text-decoration: line-through; cursor: not-allowed; opacity: .7; }
+  .detail-btn.type-default { background: var(--surface-2); color: var(--text-2); }
+  .detail-btn.type-default:hover { background: var(--line); color: var(--text); }
+
+  .like-btn { display: flex; align-items: center; gap: 3px; color: var(--text-3); font-size: 12px; font-weight: 600; transition: all .2s; padding: 4px; border-radius: 6px; flex-shrink: 0; white-space: nowrap; }
+  .like-btn:hover { background: var(--surface-2); }
   .like-btn.liked { color: #ef4444; }
   .like-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transition: all .2s; }
   .like-btn.liked svg { fill: #ef4444; stroke: #ef4444; animation: pop .3s cubic-bezier(.175,.885,.32,1.275); }
-  .like-btn.disabled { pointer-events: none; }
   @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
 
-  .brand-pick { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 100px; border: 1px solid var(--line); background: var(--surface); flex-shrink: 0; cursor: pointer; }
-  .brand-pick[aria-pressed="true"] { border-color: var(--text); background: #fafafa; box-shadow: 0 0 0 1px var(--text); }
-  .brand-pick[disabled] { opacity: .45; pointer-events: none; }
-  .brand-pick-name { font-size: 13px; font-weight: 500; }
+  /* ================= 留言抽屉 ================= */
+  .msg-sheet-body { display: flex; flex-direction: column; height: 100%; padding: 0; overflow: hidden; }
+  .msg-list-wrap { flex: 1; overflow-y: auto; padding: 0 20px; }
+  .msg-empty { text-align: center; color: var(--text-3); font-size: 13px; padding: 40px 0; }
+  
+  .msg-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .msg-item:last-child { border-bottom: none; }
+  .msg-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .msg-user { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .msg-time { font-size: 11px; color: var(--text-3); }
+  .msg-content { font-size: 14px; color: var(--text); line-height: 1.5; word-break: break-word; margin-bottom: 8px; }
+  .msg-actions { display: flex; gap: 12px; align-items: center; }
+  .msg-action-btn { font-size: 12px; color: var(--text-3); display: flex; align-items: center; gap: 4px; cursor: pointer; transition: color .15s; }
+  .msg-action-btn:hover { color: var(--text-2); }
+  .msg-action-btn.liked { color: #ef4444; }
+  .msg-action-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .msg-action-btn.liked svg { fill: #ef4444; stroke: #ef4444; }
 
-  .sel-row { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 10px; }
-  .sel-label { font-size: 12px; color: var(--text-3); }
-  .clear-btn { font-size: 12px; color: var(--text-2); padding: 4px 10px; border-radius: 6px; }
-  .clear-btn:active { background: #f4f4f5; }
+  .msg-replies { margin-top: 10px; margin-left: 24px; padding-left: 12px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .msg-reply-item { background: var(--surface-3); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+
+  .msg-input-area { flex-shrink: 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .msg-input-row { display: flex; gap: 8px; align-items: flex-end; }
+  .msg-input { flex: 1; height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 14px; outline: none; resize: none; line-height: 1.4; min-height: 40px; max-height: 100px; }
+  .msg-input:focus { border-color: var(--text); background: var(--surface); }
+  .msg-submit { height: 40px; padding: 0 16px; border-radius: 8px; background: var(--text); color: var(--surface); font-size: 13px; font-weight: 600; flex-shrink: 0; }
+  .msg-submit:disabled { opacity: 0.5; pointer-events: none; }
+  
+  .msg-nickname-row { display: none; gap: 8px; align-items: center; }
+  .msg-nickname-row.show { display: flex; }
+  .msg-nickname { flex: 1; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; outline: none; }
 
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); margin-top: 16px; }
   .ctable { border-collapse: collapse; min-width: 100%; font-size: 13px; }
   .ctable th, .ctable td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-  .ctable th { font-size: 12px; font-weight: 600; color: var(--text-3); background: #fafafa; white-space: nowrap; }
+  .ctable th { font-size: 12px; font-weight: 600; color: var(--text-3); background: var(--surface-3); white-space: nowrap; }
   .ctable td:first-child, .ctable th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); color: var(--text-2); font-weight: 500; white-space: nowrap; width: 76px; min-width: 76px; padding-left: 16px; }
-  .ctable th:first-child { background: #fafafa; }
+  .ctable th:first-child { background: var(--surface-3); }
   .ctable td:not(:first-child), .ctable th:not(:first-child) { min-width: 112px; }
   .ctable .best { color: var(--ok); font-weight: 600; }
   .ctable .best::after { content: "最优"; display: inline-block; font-size: 10px; font-weight: 500; color: var(--ok); background: var(--ok-bg); padding: 1px 5px; border-radius: 4px; margin-left: 5px; vertical-align: middle; }
 
   .empty { padding: 36px 20px; text-align: center; font-size: 13px; color: var(--text-3); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); }
-  
+
   .board-item { display: flex; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .board-item:last-child { border-bottom: none; }
   .board-rank { width: 32px; font-size: 16px; font-weight: 700; color: var(--text-3); flex-shrink: 0; }
@@ -196,80 +470,106 @@
   .board-info { flex: 1; min-width: 0; margin-left: 8px; }
   .board-name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .board-name .spec { font-size: 11px; color: var(--text-3); font-weight: 400; }
-  .board-tag { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: #f4f4f5; color: var(--text-2); font-weight: 500; }
+  .board-tag { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--text-2); font-weight: 500; }
   .board-tag.旗舰 { background: #fee2e2; color: #991b1b; } .board-tag.高端 { background: #fef3c7; color: #92400e; }
-  .board-tag.中端 { background: #e0f2fe; color: #0369a1; } .board-tag.入门 { background: #f4f4f5; color: var(--text-2); }
+  .board-tag.中端 { background: #e0f2fe; color: #0369a1; } .board-tag.入门 { background: var(--surface-2); color: var(--text-2); }
+  [data-theme="dark"] .board-tag.旗舰 { background: #3f1616; color: #fca5a5; }
+  [data-theme="dark"] .board-tag.高端 { background: #3a2a08; color: #fcd34d; }
+  [data-theme="dark"] .board-tag.中端 { background: #0b2942; color: #7dd3fc; }
   .board-score { text-align: right; flex-shrink: 0; margin-left: 12px; }
   .board-score-num { font-size: 16px; font-weight: 700; color: var(--text); }
   .board-score-label { font-size: 10px; color: var(--text-3); }
 
-  .skeleton { background: linear-gradient(90deg, #f4f4f5 0%, #e4e4e7 50%, #f4f4f5 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+  .skeleton { background: linear-gradient(90deg, var(--sk-1) 0%, var(--sk-2) 50%, var(--sk-1) 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
   @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   .sk-block { height: 100px; width: 100%; border-radius: var(--radius-sm); margin-bottom: 8px; }
-  
+
   /* ================= 抽屉与弹窗 ================= */
   .sheet-mask { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.42); opacity: 0; pointer-events: none; transition: opacity .25s; }
   .sheet-mask.show { opacity: 1; pointer-events: auto; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; background: var(--surface); border-radius: 20px 20px 0 0; transform: translateY(100%); transition: transform .32s cubic-bezier(.32,.72,0,1); max-height: 90vh; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -8px 32px rgba(0,0,0,0.12); }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; background: var(--surface); border-radius: 20px 20px 0 0; transform: translateY(100%); transition: transform .32s cubic-bezier(.32,.72,0,1); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 -8px 32px rgba(0,0,0,0.12); }
   .sheet.show { transform: translateY(0); }
   .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 10px auto 0; flex-shrink: 0; }
   .sheet-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px 8px; flex-shrink: 0; }
   .sheet-title { font-size: 16px; font-weight: 600; }
-  .sheet-close { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); font-size: 20px; background: #f4f4f5; }
+  .sheet-close { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); font-size: 20px; background: var(--surface-2); }
   .sheet-body { overflow-y: auto; padding: 0 20px calc(24px + env(safe-area-inset-bottom)); flex: 1; }
 
-  /* 公告、项目、链接 */
+  /* 留言Sheet专用：这里写 ID 选择器，会压过 .sheet 的通用内边距规则 */
+  #msgSheet { height: 85vh; max-height: 85vh; display: flex; flex-direction: column; }
+  #msgSheet .sheet-body { padding: 0; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+  /* 注意：原先这里写了 "#msgSheet { ... }" 本意是修饰 .msg-sheet-body，
+     结果选择器命中了抽屉容器本身。抽屉固定在 bottom 且 transform 上移 100%，
+     height 被改成 100% 反而把 transform 覆盖掉、translateY 失效，抽屉会一直露在屏幕外。 */
+
+  /* ================= 表单通用 ================= */
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 12px; color: var(--text-3); margin-bottom: 6px; font-weight: 500; }
+  .form-input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 16px; outline: none; transition: border-color .15s, background-color .25s; }
+  .form-input:focus { border-color: var(--text); }
+  textarea.form-input { height: auto; padding: 10px 12px; resize: vertical; line-height: 1.5; font-size: 16px; }
+  .code-input { letter-spacing: 6px; text-align: center; font-weight: 600; }
+
+  .btn-primary { width: 100%; height: 46px; border-radius: var(--radius-sm); background: var(--text); color: var(--surface); font-size: 14px; font-weight: 600; transition: opacity .15s; display: flex; align-items: center; justify-content: center; }
+  .btn-primary:active { opacity: .8; }
+  .btn-primary[disabled] { opacity: .5; pointer-events: none; }
+  .btn-secondary { height: 44px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600; transition: opacity .15s; display: flex; align-items: center; justify-content: center; }
+  .btn-secondary:active { opacity: .75; }
+  .btn-secondary[disabled] { opacity: .55; pointer-events: none; }
+  .btn-ghost { width: 100%; height: 46px; border-radius: var(--radius-sm); background: transparent; color: var(--danger); font-size: 14px; font-weight: 600; margin-top: 10px; }
+  .btn-ghost:active { background: var(--surface-2); }
+
+  .auth-tabs { display: flex; background: var(--surface-2); border-radius: 8px; padding: 3px; margin-bottom: 18px; }
+  .auth-tab { flex: 1; padding: 9px 0; font-size: 13px; font-weight: 500; border-radius: 6px; color: var(--text-2); transition: all .18s; }
+  .auth-tab[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .auth-hint { font-size: 12px; color: var(--text-3); margin-top: 12px; text-align: center; line-height: 1.6; }
+
+  /* ================= 个人主页 ================= */
+  .profile-card { display: flex; flex-direction: column; align-items: center; padding: 16px 0 22px; text-align: center; }
+  .profile-avatar-big { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); font-size: 38px; line-height: 1; margin-bottom: 12px; }
+  .profile-name { font-size: 18px; font-weight: 700; word-break: break-all; }
+  .profile-name .profile-tag { color: var(--text-3); font-weight: 600; font-size: 15px; margin-left: 2px; user-select: none; }
+  .profile-email { font-size: 12px; color: var(--text-3); margin-top: 4px; word-break: break-all; }
+  .avatar-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+  .avatar-opt { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; line-height: 1; background: var(--surface-2); border: 1px solid transparent; transition: all .15s; }
+  .avatar-opt.active { border-color: var(--text); background: var(--surface-3); }
+
+  /* ================= 公告、项目、链接 ================= */
   .ann-item { padding: 16px 0; border-bottom: 1px solid var(--line); }
-  .ann-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ann-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
   .ann-title { font-size: 15px; font-weight: 600; }
   .ann-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
-  .ann-tag.warning { background: #fef3c7; color: #92400e; } .ann-tag.update { background: #dbeafe; color: #1e40af; } .ann-tag.info { background: #f4f4f5; color: var(--text-2); }
+  .ann-tag.warning { background: #fef3c7; color: #92400e; } .ann-tag.update { background: #dbeafe; color: #1e40af; } .ann-tag.info { background: var(--surface-2); color: var(--text-2); }
+  [data-theme="dark"] .ann-tag.warning { background: #3a2a08; color: #fcd34d; }
+  [data-theme="dark"] .ann-tag.update { background: #0b2447; color: #93c5fd; }
   .ann-body { font-size: 14px; color: var(--text-2); line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
   .ann-date { font-size: 11px; color: var(--text-3); margin-top: 10px; }
   .ann-empty { padding: 48px 20px; text-align: center; font-size: 13px; color: var(--text-3); }
 
   .project-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
-  .project-card { display: flex; flex-direction: column; justify-content: space-between; background: #fafafa; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; text-decoration: none; color: inherit; transition: all .15s; min-height: 120px; }
-  .project-card:hover { border-color: var(--line-strong); background: #f4f4f5; transform: translateY(-1px); }
+  .project-card { display: flex; flex-direction: column; justify-content: space-between; background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; text-decoration: none; color: inherit; transition: all .15s; min-height: 120px; }
+  .project-card:hover { border-color: var(--line-strong); background: var(--surface-2); transform: translateY(-1px); }
   .project-content { flex: 1; }
   .project-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
   .project-desc { font-size: 13px; color: var(--text-2); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .project-action { margin-top: 16px; text-align: right; }
-  .jump-btn { display: inline-flex; align-items: center; justify-content: center; background: var(--text); color: #fff; font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 6px; transition: background .15s; }
-  .project-card:hover .jump-btn { background: var(--text-2); }
-  
+  .jump-btn { display: inline-flex; align-items: center; justify-content: center; background: var(--text); color: var(--surface); font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 6px; transition: opacity .15s; }
+  .project-card:hover .jump-btn { opacity: .8; }
   @media (min-width: 600px) { .project-grid { grid-template-columns: 1fr 1fr; } }
 
   /* ================= 底部声明 ================= */
-  .site-footer {
-    text-align: center;
-    padding: 32px 16px calc(32px + env(safe-area-inset-bottom));
-    font-size: 12px;
-    color: var(--text-3);
-    line-height: 1.8;
-  }
-  .footer-links {
-    display: flex; justify-content: center; gap: 12px; margin-top: 12px; flex-wrap: wrap;
-  }
-  .footer-btn {
-    color: var(--text-2);
-    font-size: 12px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-color: var(--line-strong);
-    transition: color .15s;
-    padding: 4px;
-  }
+  .site-footer { text-align: center; padding: 32px 16px calc(32px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--text-3); line-height: 1.8; }
+  .footer-links { display: flex; justify-content: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .footer-btn { color: var(--text-2); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); transition: color .15s; padding: 4px; }
   .footer-btn:hover { color: var(--text); text-decoration-color: var(--text); }
 
-  /* 政策长文排版 */
-  .policy-text {
-    font-size: 14px;
-    line-height: 1.8;
-    color: var(--text-2);
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
+  .policy-text { font-size: 14px; line-height: 1.8; color: var(--text-2); white-space: pre-wrap; word-break: break-word; }
+  .policy-meta { font-size: 12px; color: var(--text-3); margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .footer-btn.highlight { color: var(--text); font-weight: 600; text-decoration-color: var(--text-2); }
+
+  /* ================= Toast ================= */
+  .toast { position: fixed; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); background: rgba(24,24,27,0.94); color: #fff; font-size: 13px; font-weight: 500; padding: 10px 18px; border-radius: 100px; z-index: 2147483647; opacity: 0; pointer-events: none; transition: all .25s; max-width: 82vw; text-align: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   /* ================= 新手引导 ================= */
   .guide-wrap { position: fixed; inset: 0; z-index: 2147483640; display: none; overflow: hidden; }
@@ -284,9 +584,8 @@
   .guide-btns { display: flex; gap: 8px; }
   .guide-btn { font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 8px; cursor: pointer; transition: background 0.2s; touch-action: manipulation; -webkit-tap-highlight-color: rgba(0,0,0,0.1); }
   .guide-btn.skip { color: var(--text-3); background: transparent; }
-  .guide-btn.skip:active { color: var(--text-2); background: #f4f4f5; }
-  .guide-btn.next { background: var(--text); color: #fff; }
-  .guide-btn.next:active { background: #000; }
+  .guide-btn.skip:active { color: var(--text-2); background: var(--surface-2); }
+  .guide-btn.next { background: var(--text); color: var(--surface); }
 </style>
 </head>
 <body>
@@ -322,10 +621,12 @@
       <div class="logo">Jun<span class="mark">.</span>NPR</div>
       <button class="projects-btn" id="projectsBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-        所有项目
+        <span class="projects-btn-text">所有项目</span>
       </button>
     </div>
     <div class="header-actions" id="headerActions">
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="切换日间/夜间模式"></button>
+      <button class="auth-btn" id="authBtn" type="button">登录</button>
       <button class="icon-btn bell" id="bellBtn" aria-label="查看公告" style="display:none;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="dot" id="bellDot"></span>
@@ -336,13 +637,13 @@
     <div class="nav-tabs" role="tablist">
       <button class="tab-btn" role="tab" data-tab="models" aria-selected="true">机型比较</button>
       <button class="tab-btn" role="tab" data-tab="brands" aria-selected="false">品牌比较</button>
+      <button class="tab-btn tab-forum" role="tab" data-tab="forum" aria-selected="false">论坛</button>
       <button class="tab-btn" role="tab" data-tab="cpu-board" aria-selected="false">CPU天梯</button>
       <button class="tab-btn" role="tab" data-tab="gpu-board" aria-selected="false">显卡天梯</button>
     </div>
   </div>
 </header>
 
-<!-- 淡红底跨年跑马灯 -->
 <div class="cyber-countdown" id="cyberCountdown">
   <span class="prefix">距离 2027 元旦还有</span>
   <span id="cd-days" class="num">000</span> <span class="unit">天</span>
@@ -369,6 +670,23 @@
         <div class="skeleton sk-block"></div><div class="skeleton sk-block"></div>
       </div>
       <div id="modelTableWrap"><div class="empty">选择上方机型开始比较</div></div>
+    </div>
+  </section>
+
+  <section class="view" data-view="forum">
+    <div class="card">
+      <div class="forum-head">
+        <div class="forum-title-row">
+          <h2 class="forum-h2">论坛<span class="forum-beta">Beta<span class="forum-plus">+</span></span></h2>
+          <span class="forum-sub">交流 · 提问 · 分享</span>
+        </div>
+        <div class="forum-head-actions">
+          <button class="forum-guideline-btn" id="forumGuidelineBtn" type="button" onclick="window.openPolicy('community', '社区准则')">社区准则</button>
+          <button class="forum-new-btn" id="forumNewBtn" type="button">＋ 发帖</button>
+        </div>
+      </div>
+      <div class="forum-cats" id="forumCats" role="tablist"></div>
+      <div id="forumListWrap"><div class="skeleton" style="height:120px;border-radius:10px;"></div></div>
     </div>
   </section>
 
@@ -411,10 +729,70 @@
   <div class="footer-links" id="footerLinks">
     <button class="footer-btn" id="btn-disclaimer" onclick="window.openPolicy('disclaimer', '免责声明')">免责声明</button>
     <button class="footer-btn" id="btn-privacy" onclick="window.openPolicy('privacy', '隐私政策')">隐私政策</button>
-    <button class="footer-btn" id="btn-terms" onclick="window.openPolicy('terms', '服务条款')">服务条款</button>
+    <button class="footer-btn highlight" id="btn-community" onclick="window.openPolicy('community', '社区准则')">社区准则</button>
   </div>
 </footer>
 
+<!-- ============ 论坛：发帖抽屉 ============ -->
+<div class="sheet-mask" id="postMask"></div>
+<div class="sheet" id="postSheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><div class="sheet-title">发布新帖</div><button class="sheet-close" id="postClose">×</button></div>
+  <div class="sheet-body">
+    <div class="form-group">
+      <label class="form-label" for="postCategory">分类</label>
+      <select class="form-input" id="postCategory"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="postTitle">标题</label>
+      <input class="form-input" id="postTitle" maxlength="60" placeholder="一句话说清楚你的主题（最多 60 字）">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="postContent">正文</label>
+      <textarea class="form-input" id="postContent" rows="6" maxlength="5000" placeholder="详细描述你的问题或分享内容..."></textarea>
+    </div>
+    <button class="btn-primary" id="postSubmit" type="button">发布</button>
+  </div>
+</div>
+
+<!-- ============ 论坛：帖子详情 ============ -->
+<div class="sheet-mask" id="threadMask"></div>
+<div class="sheet" id="threadSheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><div class="sheet-title" id="threadTitle">帖子</div><button class="sheet-close" id="threadClose">×</button></div>
+  <div class="sheet-body" style="padding:0;display:flex;flex-direction:column;">
+    <div class="thread-body" id="threadBody"></div>
+    <div class="msg-input-area">
+      <div class="msg-input-row">
+        <textarea class="msg-input" id="threadInput" placeholder="写下你的回复..." rows="1"></textarea>
+        <button class="msg-submit" id="threadSubmit">回复</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 留言抽屉 ============ -->
+<div class="sheet-mask" id="msgMask"></div>
+<div class="sheet" id="msgSheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><div class="sheet-title" id="msgTitle">留言板</div><button class="sheet-close" id="msgClose">×</button></div>
+  <div class="sheet-body" style="padding:0; display:flex; flex-direction:column;">
+    <div class="msg-list-wrap" id="msgListWrap">
+      <div class="msg-empty">加载留言中...</div>
+    </div>
+    <div class="msg-input-area">
+      <div class="msg-nickname-row" id="msgNicknameRow">
+        <input type="text" class="msg-nickname" id="msgNickname" placeholder="输入您的昵称（最多8个字）" maxlength="8">
+      </div>
+      <div class="msg-input-row">
+        <textarea class="msg-input" id="msgInput" placeholder="写下你的留言... (每小时限1条)" rows="1"></textarea>
+        <button class="msg-submit" id="msgSubmit">发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 其他抽屉 (公告/项目/链接/政策/登录/主页) 保持不变 -->
 <div class="sheet-mask" id="annMask"></div>
 <div class="sheet" id="annSheet" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
@@ -440,7 +818,79 @@
 <div class="sheet" id="policySheet" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
   <div class="sheet-header"><div class="sheet-title" id="policyTitle">条款</div><button class="sheet-close" id="policyClose">×</button></div>
-  <div class="sheet-body"><div class="policy-text" id="policyText"></div></div>
+  <div class="sheet-body"><div class="policy-meta" id="policyMeta" style="display:none;"></div><div class="policy-text" id="policyText"></div></div>
+</div>
+
+<div class="sheet-mask" id="authMask"></div>
+<div class="sheet" id="authSheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><div class="sheet-title" id="authTitle">登录 / 注册</div><button class="sheet-close" id="authClose">×</button></div>
+  <div class="sheet-body">
+    <div class="auth-tabs" id="authTabs">
+      <button class="auth-tab" type="button" data-mode="code" aria-selected="true">验证码登录</button>
+      <button class="auth-tab" type="button" data-mode="pwd" aria-selected="false">密码登录</button>
+    </div>
+
+    <div class="auth-panel" data-panel="code">
+      <div class="form-group">
+        <label class="form-label" for="codeEmail">邮箱</label>
+        <input class="form-input" id="codeEmail" type="email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="codeCode">8位验证码</label>
+        <div style="display:flex;gap:8px;">
+          <input class="form-input code-input" id="codeCode" type="text" inputmode="numeric" maxlength="8" placeholder="00000000" style="flex:1;min-width:0;">
+          <button class="btn-secondary" id="codeSend" type="button" style="width:112px;flex-shrink:0;">发送验证码</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="codePwd">设置密码（选填）</label>
+        <input class="form-input" id="codePwd" type="password" placeholder="至少 6 位，用于下次密码登录" autocomplete="new-password">
+      </div>
+      <button class="btn-primary" id="codeSubmit" type="button">验证并登录</button>
+      <p class="auth-hint">未注册的邮箱会自动创建账号；填了密码下次可直接密码登录。</p>
+    </div>
+
+    <div class="auth-panel" data-panel="pwd" style="display:none;">
+      <div class="form-group">
+        <label class="form-label" for="pwdEmail">邮箱</label>
+        <input class="form-input" id="pwdEmail" type="email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pwdPwd">密码</label>
+        <input class="form-input" id="pwdPwd" type="password" placeholder="请输入密码" autocomplete="current-password">
+      </div>
+      <button class="btn-primary" id="pwdSubmit" type="button">登录</button>
+      <p class="auth-hint">忘记密码？用「验证码登录」进入后即可重设。</p>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-mask" id="profileMask"></div>
+<div class="sheet" id="profileSheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><div class="sheet-title">个人主页</div><button class="sheet-close" id="profileClose">×</button></div>
+  <div class="sheet-body">
+    <div class="profile-card">
+      <div class="profile-avatar-big" id="profileAvatarBig">🙂</div>
+      <div class="profile-name" id="profileNameText">—</div>
+      <div class="profile-email" id="profileEmail">—</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">选择头像</label>
+      <div class="avatar-picker" id="avatarPicker"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="profileNameInput">昵称</label>
+      <input class="form-input" id="profileNameInput" maxlength="16" placeholder="给自己起个名字">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="profileBioInput">个人简介</label>
+      <textarea class="form-input" id="profileBioInput" rows="3" maxlength="120" placeholder="介绍一下自己吧"></textarea>
+    </div>
+    <button class="btn-primary" id="profileSave" type="button">保存修改</button>
+    <button class="btn-ghost" id="profileLogout" type="button">退出登录</button>
+  </div>
 </div>
 
 <script>
@@ -455,335 +905,694 @@
   const SEEN_KEY = 'junjan.seen.v1';
   const LIKED_MODELS_KEY = 'junjan.liked_models.v1';
   const LIKED_BRANDS_KEY = 'junjan.liked_brands.v1';
+  const LIKED_MSGS_KEY = 'junjan.liked_msgs.v1';
+  const LIKED_POSTS_KEY = 'junjan.liked_posts.v1';
+  const MSG_COOLDOWN_KEY = 'junjan.msg_cooldown.v1';
+  const MSG_COOLDOWN_MS = 3600000; // 留言冷却时长：1 小时（仅游客生效）
+  const MSG_INPUT_HINT = '写下你的留言...';
+  const MSG_INPUT_HINT_GUEST = '写下你的留言... (每小时限1条)';
+
+  /* 是否受 1 小时留言限制：仅游客（未登录）受限，已登录用户不限 */
+  function msgLimitActive() { return !(auth && auth.user); }
+  function getMsgCooldownLeft() {
+    if (!msgLimitActive()) return 0;
+    const lastTime = Number(localStorage.getItem(MSG_COOLDOWN_KEY) || 0);
+    const diff = Date.now() - lastTime;
+    return diff < MSG_COOLDOWN_MS ? MSG_COOLDOWN_MS - diff : 0;
+  }
   const GUIDE_KEY = 'junjan.guide_shown.v1';
+  const THEME_KEY = 'junjan.theme.v1';
 
-  const state = { selectedModels: [], selectedBrands: [], filterBrand: 'all', filterCpu: 'all', filterGpu: 'all', search: '' };
-  const data = { 
-    brands: [], models: [], groupedModels: [], brandById: {}, 
-    announcements: [], projects: [], modelLikes: {}, 
-    links: { feedback: [], service: [] }, settings: {}
+  const state = { 
+    selectedModels: [], selectedBrands: [], filterBrand: 'all', filterCpu: 'all', filterGpu: 'all', search: '',
+    currentMsgGroup: null, currentReplyTo: null
   };
-
+  const data = {
+    brands: [], models: [], groupedModels: [], brandById: {},
+    announcements: [], projects: [], modelLikes: {},
+    links: { feedback: [], service: [] }, settings: {},
+    msgCounts: {},            // group_key -> 留言数
+    forumPosts: [],           // 论坛帖子列表
+    forumLoaded: false
+  };
+  const FORUM_CATS = ['全部', '综合', '选购求助', '性能讨论', '晒单分享', 'Bug 反馈'];
+  const stateForum = { category: '全部', currentPost: null };
+  const auth = { user: null, profile: null };
   const FREEZE_DAYS = 7;
-  let pulseInterval = null;
 
+  /* ================= 天梯数据 ================= */
+  /* 评分口径：CPU 取 Cinebench R23 多核分，GPU 取 3DMark Time Spy 显卡分。
+     均为笔记本（含 HX 平台）实测参考值，按分数降序排列。 */
   const CPU_BOARD_DATA = [
-    { name: 'Intel Core Ultra 9 290HX Plus', score: 41200, tier: '旗舰' }, { name: 'AMD Ryzen 9 9955HX3D', score: 38500, tier: '旗舰' }, { name: 'Intel Core Ultra 9 285HX', score: 37800, tier: '旗舰' }, { name: 'AMD Ryzen 9 9955HX', score: 37000, tier: '旗舰' }, { name: 'Intel Core Ultra 9 275HX', score: 36500, tier: '旗舰' }, { name: 'Intel Core i9-14900HX', score: 32100, tier: '高端' }, { name: 'AMD Ryzen 9 8945HX', score: 30500, tier: '高端' }, { name: 'Intel Core Ultra 7 255HX', score: 28500, tier: '高端' }, { name: 'Intel Core i7-14700HX', score: 27800, tier: '高端' }, { name: 'Intel Core i7-14650HX', score: 25500, tier: '中端' }, { name: 'Intel Core i7-13700HX', score: 24500, tier: '中端' }, { name: 'Intel Core i7-13650HX', score: 23000, tier: '中端' }, { name: 'Apple M4 Pro (12-Core)', score: 22500, tier: '中端' }, { name: 'Intel Core Ultra 9 185H', score: 20500, tier: '中端' }, { name: 'Intel Core Ultra 7 155H', score: 19000, tier: '中端' }, { name: 'AMD Ryzen 7 8845H', score: 18000, tier: '中端' }, { name: 'Intel Core i7-13620H', score: 17500, tier: '中端' }, { name: 'Intel Core i5-14450HX', score: 15500, tier: '入门' }, { name: 'Apple M4 (10-Core)', score: 14200, tier: '入门' }, { name: 'Intel Core i5-13500H', score: 13500, tier: '入门' }
-  ];
+    { name: 'Ryzen 9 9955HX3D', tier: '旗舰', score: 36500 },
+    { name: 'Ryzen 9 9955HX',   tier: '旗舰', score: 34500 },
+    { name: 'Core Ultra 9 285HX', tier: '旗舰', score: 33000 },
+    { name: 'Core Ultra 9 275HX', tier: '旗舰', score: 31500 },
+    { name: 'Ryzen 9 8945HX',   tier: '旗舰', score: 29500 },
+    { name: 'Ryzen 9 7945HX3D', tier: '旗舰', score: 29000 },
+    { name: 'Ryzen 9 7945HX',   tier: '旗舰', score: 27500 },
+    { name: 'Ryzen 9 8940HX',   tier: '高端', score: 26000 },
+    { name: 'Core i9-14900HX',  tier: '旗舰', score: 25800 },
+    { name: 'Core Ultra 7 255HX', tier: '高端', score: 23500 },
+    { name: 'Ryzen 9 8945HS',   tier: '高端', score: 20500 },
+    { name: 'Core i9-13980HX',  tier: '旗舰', score: 20300 },
+    { name: 'Ryzen 7 8845HS',   tier: '高端', score: 19300 },
+    { name: 'Core i7-13700HX',  tier: '高端', score: 19100 },
+    { name: 'Core i7-13650HX',  tier: '高端', score: 18800 },
+    { name: 'Core Ultra 7 155H', tier: '中端', score: 17600 },
+    { name: 'Core i7-12800HX',  tier: '高端', score: 16600 },
+    { name: 'Core i7-13620H',   tier: '中端', score: 15600 },
+    { name: 'Ryzen 7 7735HS',   tier: '中端', score: 14600 },
+    { name: 'Core i5-13500H',   tier: '中端', score: 13300 },
+    { name: 'Core Ultra 5 125H', tier: '中端', score: 12800 },
+    { name: 'Ryzen 7 7840U',    tier: '中端', score: 11400 },
+    { name: 'Core i5-12450H',   tier: '中端', score: 10500 },
+    { name: 'Core Ultra 5 125U', tier: '入门', score: 8300 },
+    { name: 'Ryzen 5 7530U',    tier: '入门', score: 5700 },
+    { name: 'Core i5-1335U',    tier: '入门', score: 7900 },
+    { name: 'Core i3-1215U',    tier: '入门', score: 6600 },
+    { name: 'Intel N100',       tier: '入门', score: 2400 },
+    { name: 'Intel N305',       tier: '入门', score: 4800 }
+  ].sort((a, b) => b.score - a.score);
+
   const GPU_BOARD_DATA = [
-    { name: 'NVIDIA RTX 5090 Laptop', score: 24500, vram: '24GB GDDR7', tier: '旗舰' }, { name: 'NVIDIA RTX 5080 Laptop', score: 20800, vram: '16GB GDDR7', tier: '旗舰' }, { name: 'NVIDIA RTX 4090 Laptop', score: 20500, vram: '16GB GDDR6', tier: '旗舰' }, { name: 'NVIDIA RTX 5070 Ti Laptop', score: 16500, vram: '12GB GDDR7', tier: '高端' }, { name: 'NVIDIA RTX 4080 Laptop', score: 15900, vram: '12GB GDDR6', tier: '高端' }, { name: 'AMD Radeon RX 7900M', score: 15200, vram: '16GB GDDR6', tier: '高端' }, { name: 'NVIDIA RTX 5070 Laptop', score: 13500, vram: '8GB GDDR7', tier: '高端' }, { name: 'NVIDIA RTX 3080 Ti Laptop', score: 13100, vram: '16GB GDDR6', tier: '高端' }, { name: 'NVIDIA RTX 4070 Laptop', score: 12500, vram: '8GB GDDR6', tier: '高端' }, { name: 'Apple M3 Max (40-Core)', score: 12200, vram: '统一内存', tier: '高端' }, { name: 'NVIDIA RTX 3070 Ti Laptop', score: 11500, vram: '8GB GDDR6', tier: '中端' }, { name: 'Intel Arc A770M', score: 11000, vram: '16GB GDDR6', tier: '中端' }, { name: 'NVIDIA RTX 5060 Laptop', score: 10500, vram: '8GB GDDR7', tier: '中端' }, { name: 'NVIDIA RTX 4060 Laptop', score: 9800, vram: '8GB GDDR6', tier: '中端' }, { name: 'NVIDIA RTX 5050 Laptop', score: 8500, vram: '8GB GDDR6', tier: '中端' }, { name: 'NVIDIA RTX 3060 Laptop', score: 8000, vram: '6GB GDDR6', tier: '中端' }, { name: 'Apple M3 Pro (18-Core)', score: 7800, vram: '统一内存', tier: '中端' }, { name: 'NVIDIA RTX 4050 Laptop', score: 7500, vram: '6GB GDDR6', tier: '中端' }, { name: 'AMD Radeon RX 7600S', score: 7000, vram: '8GB GDDR6', tier: '中端' }, { name: 'Apple M4 (10-Core)', score: 5600, vram: '统一内存', tier: '入门' }
-  ];
+    { name: 'RTX 5090 Laptop',      tier: '旗舰', score: 25800, vram: '24GB GDDR7' },
+    { name: 'RTX 5080 Laptop',      tier: '旗舰', score: 21200, vram: '16GB GDDR7' },
+    { name: 'RTX 4090 Laptop',      tier: '旗舰', score: 20100, vram: '16GB GDDR6' },
+    { name: 'RTX 5070 Ti Laptop',   tier: '旗舰', score: 17900, vram: '12GB GDDR7' },
+    { name: 'RTX 4080 Laptop',      tier: '旗舰', score: 17400, vram: '12GB GDDR6' },
+    { name: 'RTX 5070 Laptop',      tier: '高端', score: 14600, vram: '8GB GDDR7' },
+    { name: 'RTX 4070 Laptop',      tier: '高端', score: 12800, vram: '8GB GDDR6' },
+    { name: 'RTX 4060 Laptop',      tier: '中端', score: 9000,  vram: '8GB GDDR6' },
+    { name: 'RTX 5060 Laptop',      tier: '中端', score: 9800,  vram: '8GB GDDR7' },
+    { name: 'RTX 3080 Ti Laptop',   tier: '旗舰', score: 11200, vram: '16GB GDDR6' },
+    { name: 'RTX 3070 Laptop',      tier: '高端', score: 8300,  vram: '8GB GDDR6' },
+    { name: 'RX 7900M',             tier: '旗舰', score: 13800, vram: '16GB GDDR6' },
+    { name: 'RX 7800M',             tier: '高端', score: 8600,  vram: '12GB GDDR6' },
+    { name: 'Radeon 890M',          tier: '中端', score: 4300,  vram: '共享显存' },
+    { name: 'Radeon 880M',          tier: '中端', score: 3700,  vram: '共享显存' },
+    { name: 'Arc B580M',            tier: '中端', score: 5200,  vram: '12GB GDDR6' },
+    { name: 'Arc A770M',            tier: '中端', score: 4800,  vram: '16GB GDDR6' },
+    { name: 'Arc 140V',             tier: '入门', score: 2600,  vram: '共享显存' },
+    { name: 'Radeon 780M',          tier: '入门', score: 3100,  vram: '共享显存' },
+    { name: 'Intel Iris Xe 96EU',   tier: '入门', score: 1700,  vram: '共享显存' }
+  ].sort((a, b) => b.score - a.score);
+
+  const AVATARS = ['🙂','😎','🐱','🐶','🦊','🐼','🐧','🦄','👾','🚀','⚡','🎮','💻','🔥','🌊','🍀','🎧','📷'];
+
+  const ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const ICON_MSG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
 
   function $(id) { return document.getElementById(id); }
   function escapeHtml(s) { if (s == null) return ''; return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function getSeen() { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); } catch (e) { return []; } }
   function markSeen(ids) { try { const set = new Set(getSeen()); ids.forEach(id => set.add(id)); localStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(set))); } catch (e) {} }
   function uniq(arr) { return Array.from(new Set(arr.filter(v => v != null && v !== ''))); }
-  
+
   function getLikedModels() { try { return JSON.parse(localStorage.getItem(LIKED_MODELS_KEY) || '[]'); } catch (e) { return []; } }
   function setLikedModel(key) { try { const arr = getLikedModels(); if(!arr.includes(key)) { arr.push(key); localStorage.setItem(LIKED_MODELS_KEY, JSON.stringify(arr)); } } catch(e){} }
-  
   function getLikedBrands() { try { return JSON.parse(localStorage.getItem(LIKED_BRANDS_KEY) || '[]'); } catch (e) { return []; } }
   function setLikedBrand(id) { try { const arr = getLikedBrands(); if(!arr.includes(id)) { arr.push(id); localStorage.setItem(LIKED_BRANDS_KEY, JSON.stringify(arr)); } } catch(e){} }
+  function getLikedMsgs() { try { return JSON.parse(localStorage.getItem(LIKED_MSGS_KEY) || '[]'); } catch (e) { return []; } }
+  function setLikedMsg(id) { try { const arr = getLikedMsgs(); if(!arr.includes(id)) { arr.push(id); localStorage.setItem(LIKED_MSGS_KEY, JSON.stringify(arr)); } } catch(e){} }
+  function getLikedPosts() { try { return JSON.parse(localStorage.getItem(LIKED_POSTS_KEY) || '[]'); } catch (e) { return []; } }
+  function setLikedPost(id) { try { const arr = getLikedPosts(); const k = String(id); if(!arr.includes(k)) { arr.push(k); localStorage.setItem(LIKED_POSTS_KEY, JSON.stringify(arr)); } } catch(e){} }
 
-  // ================= 2027 元旦倒计时 =================
+  /* ================= Toast ================= */
+  function toast(msg) {
+    let el = document.getElementById('toast');
+    if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+  window.toast = toast;
+
+  /* ================= 主题 ================= */
+  function currentTheme() { return document.documentElement.getAttribute('data-theme') || 'light'; }
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#09090b' : '#ffffff');
+    const btn = $('themeBtn'); if (btn) btn.innerHTML = t === 'dark' ? ICON_SUN : ICON_MOON;
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  }
+  function initTheme() {
+    let t; try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
+    if (!t) t = document.documentElement.getAttribute('data-theme') || 'light';
+    applyTheme(t);
+    const btn = $('themeBtn'); if (btn) btn.addEventListener('click', () => applyTheme(currentTheme() === 'dark' ? 'light' : 'dark'));
+  }
+
+  /* ================= 倒计时 ================= */
   function initCountdown() {
     const targetDate = new Date('2027-01-01T00:00:00').getTime();
-
     function update() {
-      const now = new Date().getTime();
-      const distance = targetDate - now;
-
-      if (distance < 0) {
-        $('cyberCountdown').innerHTML = '<span class="prefix">2027 元旦快乐！</span>';
-        return;
-      }
-
+      const now = new Date().getTime(); const distance = targetDate - now;
+      if (distance < 0) { $('cyberCountdown').innerHTML = '<span class="prefix">2027 元旦快乐！</span>'; return; }
       const days = Math.floor(distance / (1000 * 60 * 60 * 24));
       const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
       const mins = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
       const secs = Math.floor((distance % (1000 * 60)) / 1000);
-
       $('cd-days').textContent = String(days).padStart(3, '0');
       $('cd-hours').textContent = String(hours).padStart(2, '0');
       $('cd-mins').textContent = String(mins).padStart(2, '0');
       $('cd-secs').textContent = String(secs).padStart(2, '0');
     }
-
-    update();
-    setInterval(update, 1000);
+    update(); setInterval(update, 1000);
   }
 
-  // ================= 政策弹窗逻辑 =================
+  /* ================= 政策 ================= */
+  /* 条款标题映射，供深链和按钮共用 */
+  const POLICY_TITLES = { privacy: '隐私政策', community: '社区准则', disclaimer: '免责声明' };
+
   window.openPolicy = function(key, title) {
     const text = data.settings[key];
-    if (!text) {
-      alert('该条款暂未配置，请去数据库添加。');
-      return;
+    if (!text || String(text).trim() === '') { toast('该条款暂未配置'); return; }
+    $('policyTitle').textContent = title || POLICY_TITLES[key] || '条款';
+    // 显示"生效日期 / 最近更新"，让用户能一眼看出是不是最新版本
+    const updated = data.settings[key + '_updated_at'];
+    if (updated) {
+      $('policyMeta').textContent = '生效日期：' + updated + '　·　即时生效';
+      $('policyMeta').style.display = 'block';
+    } else {
+      $('policyMeta').style.display = 'none';
     }
-    $('policyTitle').textContent = title;
     $('policyText').textContent = text;
-    
-    $('policyMask').classList.add('show');
-    $('policySheet').classList.add('show');
-    document.body.style.overflow = 'hidden';
+    $('policyMask').classList.add('show'); $('policySheet').classList.add('show'); document.body.style.overflow = 'hidden';
   };
+  function closePolicy() { $('policyMask').classList.remove('show'); $('policySheet').classList.remove('show'); document.body.style.overflow = ''; }
 
-  function closePolicy() {
-    $('policyMask').classList.remove('show');
-    $('policySheet').classList.remove('show');
-    document.body.style.overflow = '';
+  /* 深链：邮件/外部链接带 #policy=community 时自动打开对应条款
+     邮件里无法执行 JS，只能靠 URL，所以需要这个入口 */
+  function openPolicyFromHash() {
+    const m = /(?:^|[#&])policy=([\w-]+)/i.exec(location.hash || '');
+    if (!m) return false;
+    const key = m[1].toLowerCase();
+    if (!POLICY_TITLES[key]) return false;
+    const text = data.settings[key];
+    if (!text || String(text).trim() === '') { toast('该条款暂未配置'); return false; }
+    window.openPolicy(key, POLICY_TITLES[key]);
+    return true;
   }
 
-  // ================= 新手引导逻辑 =================
+  /* ================= 新手引导 ================= */
   const guideSteps = [
     { selector: '#pulseBanner', title: '数据库保活机制', desc: '每次访问网站，都会自动帮作者的数据库续命。当然，你也可以点右侧按钮手动续命！' },
     { selector: '#projectsBtn', title: '我的其他项目', desc: '点击这里，可以查看作者开发的其他好玩的工具和网站。' },
-    { selector: '#headerActions', title: '联系我们', desc: '遇到问题或者有建议？点这里的反馈或客服来找我。' },
+    { selector: '#headerActions', title: '账号与联系我们', desc: '右上角可以切换日间/夜间模式、登录或注册账号；登录后点头像进入个人主页。' },
     { selector: '.nav-tabs', title: '核心功能区', desc: '在这里切换机型对比、品牌对比，以及查看最新的 CPU / 显卡天梯。' },
-    { selector: '#modelPicks', title: '勾选与点赞', desc: '点选 2-3 款机型，下方会自动生成详细参数对比。右侧爱心是点赞，“详情”可跳转购买。' }
+    { selector: '#modelPicks', title: '勾选与留言', desc: '点选 2-3 款机型对比。现在每款机型都有“留言”按钮，欢迎大家交流！' }
   ];
-  let currentGuideStep = 0;
-  let guideActive = false;
-
+  let currentGuideStep = 0; let guideActive = false;
   function startGuide() {
-    if (localStorage.getItem(GUIDE_KEY)) return;
-    setTimeout(() => {
-      guideActive = true;
-      currentGuideStep = 0;
-      $('guideWrap').classList.add('active');
-      document.body.style.overflow = 'hidden';
-      showGuideStep();
-    }, 800);
+    try { if (localStorage.getItem(GUIDE_KEY)) return; } catch (e) {}
+    setTimeout(() => { guideActive = true; currentGuideStep = 0; $('guideWrap').classList.add('active'); document.body.style.overflow = 'hidden'; showGuideStep(); }, 800);
   }
-
   function showGuideStep() {
     if (!guideActive) return;
-    const step = guideSteps[currentGuideStep];
-    const target = document.querySelector(step.selector);
-    
+    const step = guideSteps[currentGuideStep]; const target = document.querySelector(step.selector);
     if (!target) { nextGuide(); return; }
-
-    if (step.selector === '#modelPicks') {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
+    if (step.selector === '#modelPicks') target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => {
-      const rect = target.getBoundingClientRect();
-      const padding = 6;
-      const top = Math.max(0, rect.top - padding);
-      const left = Math.max(0, rect.left - padding);
-      const width = rect.width + padding * 2;
-      const height = rect.height + padding * 2;
-      const bottom = top + height;
-      const right = left + width;
-
-      const hl = $('guideHighlight');
-      hl.style.top = top + 'px';
-      hl.style.left = left + 'px';
-      hl.style.width = width + 'px';
-      hl.style.height = height + 'px';
-
-      const winW = window.innerWidth;
-      const winH = window.innerHeight;
-      
-      const mTop = $('maskTop');
-      mTop.style.top = '0px'; mTop.style.left = '0px';
-      mTop.style.width = '100%'; mTop.style.height = Math.max(0, top) + 'px';
-
-      const mBottom = $('maskBottom');
-      mBottom.style.top = bottom + 'px'; mBottom.style.left = '0px';
-      mBottom.style.width = '100%'; mBottom.style.height = Math.max(0, winH - bottom) + 'px';
-
-      const mLeft = $('maskLeft');
-      mLeft.style.top = top + 'px'; mLeft.style.left = '0px';
-      mLeft.style.width = Math.max(0, left) + 'px'; mLeft.style.height = height + 'px';
-
-      const mRight = $('maskRight');
-      mRight.style.top = top + 'px'; mRight.style.left = right + 'px';
-      mRight.style.width = Math.max(0, winW - right) + 'px'; mRight.style.height = height + 'px';
-
-      $('guideTitle').textContent = step.title;
-      $('guideDesc').textContent = step.desc;
+      const rect = target.getBoundingClientRect(); const padding = 6;
+      const top = Math.max(0, rect.top - padding), left = Math.max(0, rect.left - padding);
+      const width = rect.width + padding * 2, height = rect.height + padding * 2;
+      const bottom = top + height, right = left + width;
+      const hl = $('guideHighlight'); hl.style.top = top + 'px'; hl.style.left = left + 'px'; hl.style.width = width + 'px'; hl.style.height = height + 'px';
+      const winW = window.innerWidth, winH = window.innerHeight;
+      $('maskTop').style.cssText = `top:0;left:0;width:100%;height:${Math.max(0, top)}px;`;
+      $('maskBottom').style.cssText = `top:${bottom}px;left:0;width:100%;height:${Math.max(0, winH - bottom)}px;`;
+      $('maskLeft').style.cssText = `top:${top}px;left:0;width:${Math.max(0, left)}px;height:${height}px;`;
+      $('maskRight').style.cssText = `top:${top}px;left:${right}px;width:${Math.max(0, winW - right)}px;height:${height}px;`;
+      $('guideTitle').textContent = step.title; $('guideDesc').textContent = step.desc;
       $('guideStep').textContent = `${currentGuideStep + 1} / ${guideSteps.length}`;
       $('guideNext').textContent = currentGuideStep === guideSteps.length - 1 ? '完成' : '下一步';
-
-      const tooltipHeight = 160;
-      const tooltipWidth = 280;
-      let tTop = bottom + 16;
-      if (tTop + tooltipHeight > winH) tTop = top - tooltipHeight - 16;
-      tTop = Math.max(16, Math.min(winH - tooltipHeight - 16, tTop));
-
-      let tLeft = left + width / 2 - tooltipWidth / 2;
-      tLeft = Math.max(16, Math.min(winW - tooltipWidth - 16, tLeft));
-
-      const tooltip = $('guideTooltip');
-      tooltip.style.top = tTop + 'px';
-      tooltip.style.left = tLeft + 'px';
-
+      const th = 170, tw = 280; let tTop = bottom + 16;
+      if (tTop + th > winH) tTop = top - th - 16; tTop = Math.max(16, Math.min(winH - th - 16, tTop));
+      let tLeft = left + width / 2 - tw / 2; tLeft = Math.max(16, Math.min(winW - tw - 16, tLeft));
+      $('guideTooltip').style.top = tTop + 'px'; $('guideTooltip').style.left = tLeft + 'px';
     }, step.selector === '#modelPicks' ? 300 : 0);
   }
-
-  function nextGuide() {
-    currentGuideStep++;
-    if (currentGuideStep >= guideSteps.length) {
-      endGuide();
-    } else {
-      showGuideStep();
-    }
-  }
-
-  function endGuide() {
-    guideActive = false;
-    $('guideWrap').classList.remove('active');
-    document.body.style.overflow = '';
-    try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {}
-  }
-
+  function nextGuide() { currentGuideStep++; if (currentGuideStep >= guideSteps.length) endGuide(); else showGuideStep(); }
+  function endGuide() { guideActive = false; $('guideWrap').classList.remove('active'); document.body.style.overflow = ''; try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {} }
   function initGuideEvents() {
-    $('guideNext').onclick = nextGuide;
-    $('guideSkip').onclick = endGuide;
+    $('guideNext').onclick = nextGuide; $('guideSkip').onclick = endGuide;
     document.querySelectorAll('.guide-mask-part').forEach(el => { el.onclick = endGuide; });
     window.addEventListener('resize', () => { if (guideActive) showGuideStep(); });
     window.addEventListener('scroll', () => { if (guideActive) showGuideStep(); }, { passive: true });
   }
 
-  // ================= 链接与头部按钮 =================
+  /* ================= 账号系统 ================= */
+  /* 显示名 = 昵称 + 固定后缀 #tag
+     tag 由数据库生成且不可修改，这里只做展示 */
+  function displayNameOf(p) {
+    if (!p) return '用户';
+    const name = p.display_name || '用户';
+    return p.tag ? name + '#' + p.tag : name;
+  }
+  function renderAuthButton() {
+    const btn = $('authBtn'); if (!btn) return;
+    if (auth.user) {
+      const p = auth.profile;
+      btn.className = 'auth-avatar'; btn.innerHTML = escapeHtml((p && p.avatar) || '🙂'); btn.title = displayNameOf(p); btn.setAttribute('aria-label', '打开个人主页');
+    } else {
+      btn.className = 'auth-btn'; btn.textContent = '登录'; btn.title = '登录 / 注册'; btn.setAttribute('aria-label', '登录或注册');
+    }
+  }
+  /* 个人资料字段归一化：兼容旧表结构（仅有 nickname/username 的情况），
+     保证无论数据库方案是否已迁移，界面都能拿到可用的 display_name / avatar */
+  function normalizeProfile(raw, user) {
+    const p = raw || {};
+    const fallbackName = ((user && user.email) || 'user').split('@')[0].slice(0, 16) || '用户';
+    return {
+      id: p.id || (user && user.id) || null,
+      display_name: p.display_name || p.nickname || p.username || fallbackName,
+      tag: p.tag || '',
+      bio: p.bio || '',
+      avatar: p.avatar || '🙂',
+      created_at: p.created_at || null,
+      updated_at: p.updated_at || null
+    };
+  }
+  async function fetchProfile(user) {
+    if (!sb || !user) return null;
+    try {
+      const { data: rows, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      if (!error && rows) return normalizeProfile(rows, user);
+
+      // 无记录（或读取受限）时建档。
+      // 注意：库中 username / nickname / short_id / updated_at 均为 NOT NULL，
+      // 因此这里必须一并提供，否则整行会被拒（23502 not-null violation）。
+      // tag 由数据库触发器生成，前端不传也不允许指定。
+      const base = (user.email || 'user').split('@')[0];
+      const name = base.slice(0, 16) || '用户';
+      const payload = {
+        id: user.id,
+        display_name: name,
+        bio: '',
+        avatar: '🙂',
+        username: base.slice(0, 32) || 'user',
+        nickname: name,
+        short_id: Math.floor(100000 + Math.random() * 900000).toString(36).slice(0, 6),
+        updated_at: new Date().toISOString()
+      };
+      const { data: created, error: insErr } = await sb.from('profiles').insert(payload).select().maybeSingle();
+      if (!insErr && created) return normalizeProfile(created, user);
+      if (insErr) console.warn('[profiles] 建档失败，使用本地默认资料：', insErr.message);
+      // 兜底：即使写库失败，也用本地默认资料渲染，不阻断用户使用
+      return normalizeProfile(payload, user);
+    } catch (e) { console.error(e); return normalizeProfile(null, user); }
+  }
+  async function setAuthUser(user) {
+    if (!user) { auth.user = null; auth.profile = null; renderAuthButton(); return; }
+    if (auth.user && auth.user.id === user.id && auth.profile) { renderAuthButton(); return; }
+    auth.user = user; auth.profile = await fetchProfile(user); renderAuthButton();
+  }
+  async function initAuth() {
+    if (!sb) { renderAuthButton(); return; }
+    try { const { data } = await sb.auth.getSession(); await setAuthUser(data && data.session ? data.session.user : null); } catch (e) {}
+    sb.auth.onAuthStateChange((event, session) => { setTimeout(() => { if (event === 'SIGNED_OUT' || !session) setAuthUser(null); else if (session.user) setAuthUser(session.user); }, 0); });
+  }
+  function openAuth() { $('authMask').classList.add('show'); $('authSheet').classList.add('show'); document.body.style.overflow = 'hidden'; }
+  function closeAuth() { $('authMask').classList.remove('show'); $('authSheet').classList.remove('show'); document.body.style.overflow = ''; }
+  function switchAuthMode(mode) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
+    document.querySelectorAll('.auth-panel').forEach(p => { p.style.display = p.dataset.panel === mode ? 'block' : 'none'; });
+  }
+  function startCooldown(btn, sec) {
+    let left = sec; btn.disabled = true; btn.textContent = left + 's'; clearInterval(btn._timer);
+    btn._timer = setInterval(() => {
+      left--; if (left <= 0) { clearInterval(btn._timer); btn.disabled = false; btn.textContent = '发送验证码'; }
+      else { btn.textContent = left + 's'; }
+    }, 1000);
+  }
+  async function sendCode() {
+    if (!sb) return;
+    const email = ($('codeEmail').value || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('请输入正确的邮箱地址'); return; }
+    const btn = $('codeSend'); if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = '发送中...';
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (error) { btn.disabled = false; btn.textContent = '发送验证码'; toast(error.message || '发送失败'); return; }
+    toast('验证码已发送，请查收邮箱'); startCooldown(btn, 60);
+  }
+  async function submitCode() {
+    if (!sb) return;
+    const email = ($('codeEmail').value || '').trim();
+    const code = ($('codeCode').value || '').trim();
+    const pwd = $('codePwd').value || '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('请输入正确的邮箱地址'); return; }
+    if (!/^\d{8}$/.test(code)) { toast('请输入 8 位数字验证码'); return; }
+    if (pwd && pwd.length < 6) { toast('密码至少 6 位'); return; }
+    const btn = $('codeSubmit'); btn.disabled = true; btn.textContent = '验证中...';
+    const { error } = await sb.auth.verifyOtp({ email, token: code, type: 'email' });
+    if (error) { btn.disabled = false; btn.textContent = '验证并登录'; toast(error.message || '验证码错误'); return; }
+    if (pwd && pwd.length >= 6) {
+      const { error: pwdErr } = await sb.auth.updateUser({ password: pwd });
+      toast(pwdErr ? '登录成功，密码设置失败' : '登录成功，密码已设置');
+    } else { toast('登录成功'); }
+    btn.disabled = false; btn.textContent = '验证并登录'; $('codeCode').value = ''; $('codePwd').value = ''; closeAuth();
+  }
+  async function submitPwd() {
+    if (!sb) return;
+    const email = ($('pwdEmail').value || '').trim(); const pwd = $('pwdPwd').value || '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('请输入正确的邮箱地址'); return; }
+    if (!pwd) { toast('请输入密码'); return; }
+    const btn = $('pwdSubmit'); btn.disabled = true; btn.textContent = '登录中...';
+    const { error } = await sb.auth.signInWithPassword({ email, password: pwd });
+    btn.disabled = false; btn.textContent = '登录';
+    if (error) { toast(error.message || '邮箱或密码错误'); return; }
+    $('pwdPwd').value = ''; toast('登录成功'); closeAuth();
+  }
+  function bindAuthEvents() {
+    $('authBtn').addEventListener('click', () => { if (auth.user) openProfile(); else openAuth(); });
+    $('authClose').addEventListener('click', closeAuth); $('authMask').addEventListener('click', closeAuth);
+    document.querySelectorAll('.auth-tab').forEach(t => { t.addEventListener('click', () => switchAuthMode(t.dataset.mode)); });
+    $('codeSend').addEventListener('click', sendCode); $('codeSubmit').addEventListener('click', submitCode); $('pwdSubmit').addEventListener('click', submitPwd);
+  }
+
+  /* ================= 个人主页 ================= */
+  function openProfile() {
+    if (!auth.user) { openAuth(); return; }
+    renderProfileSheet(); $('profileMask').classList.add('show'); $('profileSheet').classList.add('show'); document.body.style.overflow = 'hidden';
+  }
+  function closeProfile() { $('profileMask').classList.remove('show'); $('profileSheet').classList.remove('show'); document.body.style.overflow = ''; }
+  function renderProfileSheet() {
+    const p = auth.profile || {}; const avatar = p.avatar || '🙂';
+    $('profileAvatarBig').textContent = avatar;
+    // 昵称 + 固定后缀分别渲染：tag 部分不可编辑
+    const nameEl = $('profileNameText');
+    nameEl.textContent = '';
+    const nameSpan = document.createElement('span'); nameSpan.textContent = (p.display_name || '用户');
+    nameEl.appendChild(nameSpan);
+    if (p.tag) {
+      const tagSpan = document.createElement('span');
+      tagSpan.textContent = '#' + p.tag;
+      tagSpan.className = 'profile-tag';
+      tagSpan.title = '唯一 ID，不可修改';
+      nameEl.appendChild(tagSpan);
+    }
+    $('profileEmail').textContent = (auth.user && auth.user.email) || '';
+    $('profileNameInput').value = p.display_name || ''; $('profileBioInput').value = p.bio || '';
+    const picker = $('avatarPicker');
+    picker.innerHTML = AVATARS.map(a => `<button type="button" class="avatar-opt ${a === avatar ? 'active' : ''}" data-avatar="${a}">${a}</button>`).join('');
+    picker.querySelectorAll('.avatar-opt').forEach(el => {
+      el.addEventListener('click', () => { picker.querySelectorAll('.avatar-opt').forEach(x => x.classList.remove('active')); el.classList.add('active'); $('profileAvatarBig').textContent = el.dataset.avatar; });
+    });
+  }
+  async function saveProfile() {
+    if (!sb) { toast('数据库未连接，无法保存'); return; }
+    if (!auth.user) { toast('请先登录'); openAuth(); return; }
+    const name = ($('profileNameInput').value || '').trim() || '用户'; const bio = ($('profileBioInput').value || '').trim();
+    const activeAvatar = document.querySelector('.avatar-opt.active'); const avatar = activeAvatar ? activeAvatar.dataset.avatar : ((auth.profile && auth.profile.avatar) || '🙂');
+
+    if (name.length > 16) { toast('昵称最多 16 个字'); return; }
+    if (bio.length > 120) { toast('简介最多 120 个字'); return; }
+
+    const btn = $('profileSave'); btn.disabled = true; btn.textContent = '保存中...';
+    const payload = { display_name: name, bio: bio, avatar: avatar, updated_at: new Date().toISOString() };
+
+    let saved = false, errMsg = '', savedRow = null;
+    try {
+      const { data, error } = await sb.from('profiles').update(payload).eq('id', auth.user.id).select().maybeSingle();
+      if (error) errMsg = error.message || '未知错误';
+      else if (data) { saved = true; savedRow = data; }
+      else {
+        // 行不存在时（update 影响 0 行）尝试插入
+        const { data: created, error: insErr } = await sb.from('profiles')
+          .insert(Object.assign({ id: auth.user.id }, payload)).select().maybeSingle();
+        if (insErr) errMsg = insErr.message || '未知错误';
+        else { saved = !!created; savedRow = created || null; }
+      }
+    } catch (e) { errMsg = e && e.message ? e.message : String(e); }
+
+    btn.disabled = false; btn.textContent = '保存修改';
+
+    if (!saved) {
+      console.error('[profiles] 保存失败：', errMsg);
+      // 针对常见病因给出可操作的提示，而不是甩一串英文报错
+      if (/display_name|bio|avatar|updated_at|column .* does not exist|PGRST204/i.test(errMsg)) {
+        toast('保存失败：数据库缺少字段，请先执行 fix_profiles.sql');
+      } else if (/row-level security|permission denied|42501/i.test(errMsg)) {
+        toast('保存失败：权限不足，请检查 RLS 策略');
+      } else {
+        toast('保存失败：' + errMsg);
+      }
+      return;
+    }
+
+    // 以服务器返回的整行为准（含数据库生成的 tag），拿不到时退回本地合并
+    auth.profile = normalizeProfile(Object.assign({}, auth.profile || {}, payload, savedRow || {}), auth.user);
+    renderAuthButton(); renderProfileSheet(); toast('已保存');
+  }
+  async function logout() { if (!sb) return; await sb.auth.signOut(); closeProfile(); toast('已退出登录'); }
+  function bindProfileEvents() {
+    $('profileClose').addEventListener('click', closeProfile); $('profileMask').addEventListener('click', closeProfile);
+    $('profileSave').addEventListener('click', saveProfile); $('profileLogout').addEventListener('click', logout);
+  }
+
+  /* ================= 留言功能 ================= */
+  function openMsgSheet(groupId, modelName) {
+    state.currentMsgGroup = groupId; state.currentReplyTo = null;
+    $('msgTitle').textContent = modelName + ' - 留言板';
+    $('msgNicknameRow').classList.toggle('show', !auth.user);
+    if (!auth.user) {
+      let savedName = localStorage.getItem('junjan.guest_name') || '';
+      $('msgNickname').value = savedName;
+    }
+    checkMsgCooldown();
+    $('msgMask').classList.add('show'); $('msgSheet').classList.add('show'); document.body.style.overflow = 'hidden';
+    loadMessages(groupId);
+  }
+  function closeMsgSheet() {
+    $('msgMask').classList.remove('show'); $('msgSheet').classList.remove('show'); document.body.style.overflow = '';
+    state.currentMsgGroup = null; state.currentReplyTo = null;
+  }
+
+  function checkMsgCooldown() {
+    const left = getMsgCooldownLeft();
+    const btn = $('msgSubmit');
+    $('msgInput').placeholder = msgLimitActive() ? MSG_INPUT_HINT_GUEST : MSG_INPUT_HINT;
+    if (left > 0) {
+      const leftMins = Math.ceil(left / 60000);
+      btn.disabled = true; btn.textContent = `冷却中 (${leftMins}分)`;
+    } else {
+      btn.disabled = false; btn.textContent = '发送';
+    }
+  }
+
+  async function loadMessages(groupId) {
+    const wrap = $('msgListWrap'); wrap.innerHTML = '<div class="msg-empty">加载中...</div>';
+    if (!sb) return;
+    const { data: rows, error } = await sb.from('messages').select('*').eq('group_key', groupId).order('created_at', { ascending: true });
+    if (error) { wrap.innerHTML = '<div class="msg-empty">加载失败，请稍后再试</div>'; return; }
+    
+    if (!rows || !rows.length) { wrap.innerHTML = '<div class="msg-empty">暂无留言，快来抢沙发吧~</div>'; return; }
+
+    const topLevel = rows.filter(r => !r.parent_id);
+    const replies = rows.filter(r => r.parent_id);
+    const likedMsgs = getLikedMsgs();
+
+    const renderItem = (item, isReply = false) => {
+      const isLiked = likedMsgs.includes(item.id);
+      const heartSvg = `<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+      const timeStr = new Date(item.created_at).toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return `<div class="msg-item ${isReply ? 'msg-reply-item' : ''}">
+        <div class="msg-header">
+          <div class="msg-user">${escapeHtml(item.user_name)}</div>
+          <div class="msg-time">${timeStr}</div>
+        </div>
+        <div class="msg-content">${escapeHtml(item.content)}</div>
+        <div class="msg-actions">
+          <button class="msg-action-btn ${isLiked ? 'liked' : ''}" onclick="window.likeMessage(event, ${item.id})">
+            ${heartSvg} <span>${item.likes || 0}</span>
+          </button>
+          ${!isReply ? `<button class="msg-action-btn" onclick="window.replyToMsg(${item.id}, '${escapeHtml(item.user_name)}')">回复</button>` : ''}
+        </div>
+      </div>`;
+    };
+
+    let html = '';
+    topLevel.forEach(parent => {
+      html += renderItem(parent, false);
+      const childs = replies.filter(r => r.parent_id === parent.id);
+      if (childs.length > 0) {
+        html += `<div class="msg-replies">`;
+        childs.forEach(child => { html += renderItem(child, true); });
+        html += `</div>`;
+      }
+    });
+    wrap.innerHTML = html;
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  window.replyToMsg = function(parentId, targetName) {
+    state.currentReplyTo = { parentId, targetName };
+    const input = $('msgInput');
+    input.placeholder = `回复 @${targetName}：`;
+    input.focus();
+  };
+
+  async function sendMessage() {
+    if (!sb) return;
+    const content = ($('msgInput').value || '').trim();
+    if (!content) { toast('请输入内容'); return; }
+    
+    const lastTime = Number(localStorage.getItem(MSG_COOLDOWN_KEY) || 0);
+    // 仅游客受 1 小时限制；已登录用户不限制
+    if (msgLimitActive() && Date.now() - lastTime < MSG_COOLDOWN_MS) { toast('发言太频繁，请稍后再试'); checkMsgCooldown(); return; }
+
+    let userName = '';
+    if (auth.user) {
+      userName = displayNameOf(auth.profile);
+    } else {
+      let nick = ($('msgNickname').value || '').trim();
+      if (!nick) { toast('请填写昵称'); return; }
+      userName = nick + ' (游客)';
+      localStorage.setItem('junjan.guest_name', nick);
+    }
+
+    const btn = $('msgSubmit'); btn.disabled = true; btn.textContent = '发送中...';
+
+    const payload = {
+      group_key: state.currentMsgGroup,
+      parent_id: state.currentReplyTo ? state.currentReplyTo.parentId : null,
+      user_id: auth.user ? auth.user.id : null,
+      user_name: userName,
+      content: content
+    };
+
+    const { error } = await sb.from('messages').insert(payload);
+
+    btn.disabled = false; btn.textContent = '发送';
+
+    if (error) { toast('发送失败：' + error.message); return; }
+
+    // 冷却记录仅用于游客；登录用户发送后不写入，避免影响游客身份时的计时
+    if (msgLimitActive()) localStorage.setItem(MSG_COOLDOWN_KEY, String(Date.now()));
+    checkMsgCooldown();
+    $('msgInput').value = ''; $('msgInput').placeholder = msgLimitActive() ? MSG_INPUT_HINT_GUEST : MSG_INPUT_HINT;
+    state.currentReplyTo = null;
+    toast('发送成功');
+    loadMessages(state.currentMsgGroup);
+    // 同步本地计数并刷新机型卡片上的徽标
+    const gk = state.currentMsgGroup;
+    data.msgCounts[gk] = (data.msgCounts[gk] || 0) + 1;
+    renderModelPicks();
+  }
+
+  window.likeMessage = async function(e, id) {
+    e.stopPropagation();
+    const liked = getLikedMsgs();
+    if (liked.includes(id)) return;
+    setLikedMsg(id);
+    
+    // 前端乐观更新UI
+    const btn = e.currentTarget;
+    btn.classList.add('liked');
+    const span = btn.querySelector('span');
+    span.textContent = Number(span.textContent) + 1;
+
+    if (sb) await sb.rpc('increment_message_like', { p_id: id });
+  };
+
+  function bindMsgEvents() {
+    $('msgClose').addEventListener('click', closeMsgSheet);
+    $('msgMask').addEventListener('click', closeMsgSheet);
+    $('msgSubmit').addEventListener('click', sendMessage);
+    
+    // 移动端优化：输入框聚焦时，自动滚动到底部
+    $('msgInput').addEventListener('focus', () => {
+      setTimeout(() => { $('msgListWrap').scrollTop = $('msgListWrap').scrollHeight; }, 300);
+    });
+  }
+
+  /* ================= 其他逻辑 ================= */
   async function loadExternalLinks() {
     if (sb) {
       const { data: rows } = await sb.from('external_links').select('*').eq('is_active', true).order('sort_order', { ascending: true });
-      if (rows) {
-        data.links = { feedback: [], service: [] };
-        rows.forEach(r => {
-          if (data.links[r.type]) data.links[r.type].push(r);
-        });
-      }
+      if (rows) { data.links = { feedback: [], service: [] }; rows.forEach(r => { if (data.links[r.type]) data.links[r.type].push(r); }); }
     }
-
-    const actionsWrap = $('headerActions');
-    const bellBtn = $('bellBtn');
-    actionsWrap.innerHTML = '';
-
+    const bell = $('bellBtn'); document.querySelectorAll('.link-btn').forEach(el => el.remove());
     const makeBtn = (type, iconSvg, title) => {
-      const a = document.createElement('a');
-      a.className = 'icon-btn';
-      a.href = 'javascript:void(0)';
-      a.title = title;
-      a.innerHTML = iconSvg;
-      a.onclick = () => openLinksSheet(type);
-      actionsWrap.appendChild(a);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn link-btn'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = iconSvg;
+      b.onclick = () => openLinksSheet(type); bell.parentNode.insertBefore(b, bell);
     };
-
-    if (data.links.feedback.length > 0) {
-      makeBtn('feedback', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`, '意见反馈');
-    }
-
+    if (data.links.feedback.length > 0) makeBtn('feedback', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`, '意见反馈');
     makeBtn('service', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>`, '联系客服');
-
-    actionsWrap.appendChild(bellBtn);
-    bellBtn.style.display = 'grid';
+    bell.style.display = 'grid';
   }
-
   function openLinksSheet(type) {
     let list = data.links[type] ? data.links[type].slice() : [];
-    if (type === 'service') {
-      list.unshift({ name: 'QQ 快捷联系', description: '点击直接跳转 QQ 加好友', url: 'https://qm.qq.com/q/V6rcQZfOCI' });
-    }
+    if (type === 'service') list.unshift({ name: 'QQ 快捷联系', description: '点击直接跳转 QQ 加好友', url: 'https://qm.qq.com/q/V6rcQZfOCI' });
     if (!list.length) return;
-    
     $('linksTitle').textContent = type === 'feedback' ? '意见反馈' : '联系客服';
-    const grid = $('linksGrid');
-    grid.innerHTML = list.map(item => {
-      let url = item.url || '#';
-      if (url !== '#' && !/^(https?|weixin|mailto|tel):/i.test(url)) url = 'https://' + url;
-      return `<a href="${escapeHtml(url)}" class="project-card" target="_blank" rel="noopener noreferrer" style="min-height: auto;">
-        <div class="project-content">
-          <div class="project-title">${escapeHtml(item.name)}</div>
-          ${item.description ? `<div class="project-desc">${escapeHtml(item.description)}</div>` : ''}
-        </div>
-        <div class="project-action"><span class="jump-btn">确认前往 →</span></div>
-      </a>`;
+    $('linksGrid').innerHTML = list.map(item => {
+      let url = item.url || '#'; if (url !== '#' && !/^(https?|weixin|mailto|tel):/i.test(url)) url = 'https://' + url;
+      return `<a href="${escapeHtml(url)}" class="project-card" target="_blank" rel="noopener noreferrer" style="min-height: auto;"><div class="project-content"><div class="project-title">${escapeHtml(item.name)}</div>${item.description ? `<div class="project-desc">${escapeHtml(item.description)}</div>` : ''}</div><div class="project-action"><span class="jump-btn">确认前往 →</span></div></a>`;
     }).join('');
-
-    $('linksMask').classList.add('show');
-    $('linksSheet').classList.add('show');
-    document.body.style.overflow = 'hidden';
+    $('linksMask').classList.add('show'); $('linksSheet').classList.add('show'); document.body.style.overflow = 'hidden';
   }
+  function closeLinksSheet() { $('linksMask').classList.remove('show'); $('linksSheet').classList.remove('show'); document.body.style.overflow = ''; }
 
-  function closeLinksSheet() {
-    $('linksMask').classList.remove('show');
-    $('linksSheet').classList.remove('show');
-    document.body.style.overflow = '';
-  }
-
-  // ================= 保活逻辑 =================
   async function fetchPulseStatus() {
     if (!sb) return;
     const { data: rows, error } = await sb.from('db_pulse').select('last_active_at').eq('id', 1).single();
     if (error || !rows) { $('pulseText').textContent = '未找到保活表，请检查数据库'; return; }
     updatePulseUI(rows.last_active_at);
   }
-
   function updatePulseUI(lastActiveAtStr) {
     if (!lastActiveAtStr) return;
     const last = new Date(lastActiveAtStr).getTime();
     const nextFreeze = last + (FREEZE_DAYS * 24 * 60 * 60 * 1000);
     const diff = nextFreeze - Date.now();
-
-    if (diff <= 0) {
-      $('pulseText').innerHTML = '⚠️ 数据库可能已休眠，请点击右侧按钮唤醒！';
-      $('pulseBanner').style.background = '#fecaca'; $('pulseBanner').style.borderColor = '#fca5a5'; $('pulseBanner').style.color = '#991b1b';
-    } else {
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const banner = $('pulseBanner');
+    if (diff <= 0) { $('pulseText').innerHTML = '⚠️ 数据库可能已休眠，请点击右侧按钮唤醒！'; banner.classList.add('danger'); }
+    else {
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24)); const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
       $('pulseText').innerHTML = `距离数据库冻结还剩 <strong>${days} 天 ${hours} 小时</strong>，感谢您的访问！`;
-      $('pulseBanner').style.background = 'var(--warn-bg)'; $('pulseBanner').style.borderColor = 'var(--warn-line)'; $('pulseBanner').style.color = 'var(--warn)';
+      banner.classList.remove('danger');
     }
   }
-
   window.handlePulse = async function() {
-    if (!sb) return;
-    const btn = $('pulseBtn');
-    if (btn.classList.contains('cooldown')) return;
+    if (!sb) return; const btn = $('pulseBtn'); if (btn.classList.contains('cooldown')) return;
     btn.textContent = '续命中...'; btn.classList.add('cooldown');
     const { data, error } = await sb.rpc('pulse_db');
     if (!error && data) updatePulseUI(data);
     setTimeout(() => { btn.textContent = '续命'; btn.classList.remove('cooldown'); }, 3000);
   };
+  async function silentPulse() { if (!sb) return; await sb.rpc('pulse_db'); fetchPulseStatus(); }
 
-  async function silentPulse() {
-    if (!sb) return;
-    await sb.rpc('pulse_db');
-    fetchPulseStatus();
-  }
-
-  // ================= 全局设置与声明 =================
   async function loadSiteSettings() {
-    if (!sb) return;
-    const { data: rows } = await sb.from('site_settings').select('*');
-    if (rows) {
-      data.settings = {};
-      rows.forEach(r => { data.settings[r.key] = r.value; });
-      
-      if (!data.settings.disclaimer) {
-        $('btn-disclaimer').style.display = 'none';
-      }
-      if (!data.settings.privacy || data.settings.privacy.trim() === '') {
-        $('btn-privacy').style.display = 'none';
-      }
-      if (!data.settings.terms || data.settings.terms.trim() === '') {
-        $('btn-terms').style.display = 'none';
-      }
-
-      if ($('btn-disclaimer').style.display === 'none' && 
-          $('btn-privacy').style.display === 'none' && 
-          $('btn-terms').style.display === 'none') {
-        $('footerLinks').style.display = 'none';
-      }
+    if (!sb) { console.warn('[settings] Supabase 未初始化，条款按钮将保持默认状态'); return; }
+    const { data: rows, error } = await sb.from('site_settings').select('*');
+    if (error) {
+      // 之前这里吞掉了错误，导致"数据取不到"时页面毫无提示，排查非常困难
+      console.error('[settings] 读取 site_settings 失败：', error.message, error);
+      $('footerLinks').style.display = 'none';
+      return;
     }
+    data.settings = {};
+    (rows || []).forEach(r => {
+      // key 两端可能有空格或不可见字符，顺便归一化，避免 Table Editor 手输时空格导致匹配不上
+      if (r && r.key != null) data.settings[String(r.key).trim()] = r.value == null ? '' : String(r.value);
+    });
+    console.log('[settings] 已加载条款键：', Object.keys(data.settings));
+
+    const hasContent = k => {
+      const v = data.settings[k];
+      return typeof v === 'string' && v.trim() !== '';
+    };
+    if (!hasContent('disclaimer')) $('btn-disclaimer').style.display = 'none';
+    if (!hasContent('privacy')) $('btn-privacy').style.display = 'none';
+    if (!hasContent('community')) $('btn-community').style.display = 'none';
+    // 论坛页发帖按钮左侧的同一个入口，同步显隐：没写准则就不摆一个点开是空的按钮
+    const fg = $('forumGuidelineBtn');
+    if (fg && !hasContent('community')) fg.style.display = 'none';
+    if ([...$('footerLinks').children].every(el => el.style.display === 'none')) $('footerLinks').style.display = 'none';
   }
 
-  // ================= 数据处理 =================
   function buildGroupedData(models) {
     const groups = {};
     models.forEach(m => {
@@ -791,39 +1600,27 @@
       if (!groups[key]) groups[key] = { group_id: key, brand_id: m.brand_id, name: m.name, variants: [] };
       groups[key].variants.push(m);
     });
-
     return Object.values(groups).map(g => {
-      const vars = g.variants;
-      const getVals = prop => uniq(vars.map(v => v[prop]));
+      const vars = g.variants; const getVals = prop => uniq(vars.map(v => v[prop]));
       const cpus = getVals('cpu'), gpus = getVals('gpu'), rams = getVals('ram'), storages = getVals('storage'), screens = getVals('screen'), weights = getVals('weight_kg'), batteries = getVals('battery_wh'), notes = getVals('note');
       const prices = vars.map(v => Number(v.price)).filter(p => p > 0);
-      
-      const detailUrls = uniq(vars.map(v => v.detail_url));
-      const detailUrl = detailUrls.length > 0 ? detailUrls[0] : '';
-      
-      const detailTypes = uniq(vars.map(v => v.detail_type));
-      const detailType = detailTypes.length > 0 ? detailTypes[0] : '';
-
+      const detailUrls = uniq(vars.map(v => v.detail_url)); const detailUrl = detailUrls.length > 0 ? detailUrls[0] : '';
+      const detailTypes = uniq(vars.map(v => v.detail_type)); const detailType = detailTypes.length > 0 ? detailTypes[0] : '';
       let ramStr = '—';
       if (rams.length > 0) {
         if (rams.length === 1) ramStr = rams[0];
         else {
-          const caps = rams.map(s => s.match(/\d+\s*GB/i)?.[0]);
-          const suffix = rams[0].replace(/\d+\s*GB/i, '').trim();
-          if (caps.every(c => c) && rams.every(s => s.replace(/\d+\s*GB/i, '').trim() === suffix)) ramStr = caps.map(c => c.match(/\d+/)[0]).join('/') + 'GB' + (suffix ? ' ' + suffix : '');
-          else ramStr = rams.join(' / ');
+          const caps = rams.map(s => s.match(/\d+\s*GB/i)?.[0]); const suffix = rams[0].replace(/\d+\s*GB/i, '').trim();
+          if (caps.every(c => c) && rams.every(s => s.replace(/\d+\s*GB/i, '').trim() === suffix)) ramStr = caps.map(c => c.match(/\d+/)[0]).join('/') + 'GB' + (suffix ? ' ' + suffix : ''); else ramStr = rams.join(' / ');
         }
       }
-      
       let storageStr = storages.length > 0 ? storages.join(' / ') : '—';
       if (storages.length > 1) { const sNums = storages.map(s => s.match(/(\d+)\s*(GB|TB)/i)?.[0]); if (sNums.every(n => n)) storageStr = sNums.join(' / '); }
-      
       let priceStr = '—';
       if (prices.length > 0) {
         const minP = Math.min(...prices), maxP = Math.max(...prices);
         priceStr = minP === maxP ? '¥' + minP.toLocaleString('zh-CN') : '¥' + minP.toLocaleString('zh-CN') + '-' + maxP.toLocaleString('zh-CN');
       }
-
       return { group_id: g.group_id, brand_id: g.brand_id, name: g.name, cpus, gpus, rams: ramStr, storages: storageStr, screens, weights, batteries, prices, priceStr, notes, detailUrl, detailType, _variants: vars };
     });
   }
@@ -831,69 +1628,301 @@
   function bindTabs() {
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', 'false'));
-        btn.setAttribute('aria-selected', 'true');
-        const tab = btn.dataset.tab;
-        document.querySelectorAll('.view').forEach(v => v.classList.toggle('show', v.dataset.view === tab));
+        document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', 'false')); btn.setAttribute('aria-selected', 'true');
+        const tab = btn.dataset.tab; document.querySelectorAll('.view').forEach(v => v.classList.toggle('show', v.dataset.view === tab));
         if (tab === 'cpu-board') renderBoard('cpuBoardList', CPU_BOARD_DATA, false);
         if (tab === 'gpu-board') renderBoard('gpuBoardList', GPU_BOARD_DATA, true);
+        if (tab === 'forum') initForum();
       });
     });
+  }
+
+  /* ================= 论坛 ================= */
+  function relTime(iso) {
+    const t = new Date(iso).getTime(); if (!t) return '';
+    const d = Date.now() - t;
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    if (d < 604800000) return Math.floor(d / 86400000) + ' 天前';
+    return new Date(t).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+  }
+  function requireLogin(actionText) {
+    if (auth.user) return true;
+    toast('请先登录后再' + actionText);
+    openAuth();
+    return false;
+  }
+
+  function renderForumCats() {
+    const wrap = $('forumCats'); if (!wrap) return;
+    wrap.innerHTML = FORUM_CATS.map(c =>
+      `<div class="forum-cat" role="tab" data-cat="${escapeHtml(c)}" aria-selected="${c === stateForum.category}">${escapeHtml(c)}</div>`
+    ).join('');
+    wrap.querySelectorAll('.forum-cat').forEach(el => {
+      el.addEventListener('click', () => { stateForum.category = el.dataset.cat; renderForumCats(); renderForumList(); });
+    });
+  }
+
+  async function loadForumPosts() {
+    const wrap = $('forumListWrap');
+    if (wrap) wrap.innerHTML = '<div class="skeleton" style="height:120px;border-radius:10px;"></div>';
+    if (!sb) {
+      if (wrap) wrap.innerHTML = '<div class="empty">数据库未连接，无法加载论坛</div>';
+      return;
+    }
+    const { data: rows, error } = await sb.from('forum_posts')
+      .select('id,user_id,user_name,title,content,category,likes,reply_count,is_pinned,created_at')
+      .order('is_pinned', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) {
+      console.error('[forum] 加载失败：', error.message);
+      if (wrap) wrap.innerHTML = '<div class="empty">论坛加载失败，请先执行 fix_forum.sql</div>';
+      return;
+    }
+    data.forumPosts = rows || [];
+    data.forumLoaded = true;
+    renderForumList();
+  }
+
+  function renderForumList() {
+    const wrap = $('forumListWrap'); if (!wrap) return;
+    const cat = stateForum.category;
+    const list = data.forumPosts.filter(p => cat === '全部' || p.category === cat);
+    if (!list.length) {
+      wrap.innerHTML = `<div class="empty">${cat === '全部' ? '还没有帖子，来发第一帖吧~' : '该分类下暂无帖子'}</div>`;
+      return;
+    }
+    const likedPosts = getLikedPosts();
+    wrap.innerHTML = '<div class="forum-list">' + list.map(p => {
+      const preview = (p.content || '').replace(/\s+/g, ' ').trim();
+      const avatar = escapeHtml((p.user_name || '用')[0]);
+      const isLiked = likedPosts.includes(String(p.id));
+      return `<div class="forum-item" data-post="${p.id}">
+        <div class="forum-avatar">${avatar}</div>
+        <div class="forum-main">
+          <div class="forum-item-title">${p.is_pinned ? '<span class="forum-pin">📌 </span>' : ''}${escapeHtml(p.title)}</div>
+          ${preview ? `<div class="forum-item-preview">${escapeHtml(preview)}</div>` : ''}
+          <div class="forum-item-meta">
+            <span class="forum-cat-tag">${escapeHtml(p.category || '综合')}</span>
+            <span>${escapeHtml(p.user_name || '匿名')}</span>
+            <span>${relTime(p.created_at)}</span>
+            <span>💬 ${p.reply_count || 0}</span>
+            <button type="button" class="forum-like-btn ${isLiked ? 'liked' : ''}" data-like="${p.id}" aria-pressed="${isLiked}" aria-label="点赞">♥ <span>${p.likes || 0}</span></button>
+          </div>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+
+    wrap.querySelectorAll('.forum-item').forEach(el => {
+      el.addEventListener('click', () => window.openThread(el.dataset.post));
+    });
+    // 点赞按钮单独绑定，并阻止冒泡，避免触发"打开帖子详情"
+    wrap.querySelectorAll('.forum-like-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        window.likeForumPost(e, btn.dataset.like);
+      });
+    });
+  }
+
+  async function initForum() {
+    renderForumCats();
+    if (!data.forumLoaded) await loadForumPosts(); else renderForumList();
+  }
+
+  function openPostSheet() {
+    if (!requireLogin('发帖')) return;
+    const sel = $('postCategory');
+    sel.innerHTML = FORUM_CATS.filter(c => c !== '全部')
+      .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    if (stateForum.category !== '全部') sel.value = stateForum.category;
+    $('postTitle').value = ''; $('postContent').value = '';
+    $('postMask').classList.add('show'); $('postSheet').classList.add('show');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => { $('postTitle').focus(); }, 250);
+  }
+  function closePostSheet() {
+    $('postMask').classList.remove('show'); $('postSheet').classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  async function submitPost() {
+    if (!sb) { toast('数据库未连接'); return; }
+    if (!auth.user) { toast('请先登录'); openAuth(); return; }
+    const title = ($('postTitle').value || '').trim();
+    const content = ($('postContent').value || '').trim();
+    const category = $('postCategory').value || '综合';
+    if (!title) { toast('请填写标题'); $('postTitle').focus(); return; }
+    if (title.length > 60) { toast('标题最多 60 字'); return; }
+    if (content.length > 5000) { toast('正文最多 5000 字'); return; }
+
+    const btn = $('postSubmit'); btn.disabled = true; btn.textContent = '发布中...';
+    const { data: created, error } = await sb.from('forum_posts').insert({
+      user_id: auth.user.id,
+      user_name: displayNameOf(auth.profile),
+      title, content, category
+    }).select().maybeSingle();
+    btn.disabled = false; btn.textContent = '发布';
+
+    if (error) {
+      console.error('[forum] 发帖失败：', error.message);
+      toast(/forum_posts|does not exist|PGRST/i.test(error.message)
+        ? '发布失败：请先执行 fix_forum.sql'
+        : '发布失败：' + error.message);
+      return;
+    }
+    closePostSheet();
+    toast('发布成功');
+    if (created) { data.forumPosts.unshift(created); renderForumList(); }
+    else await loadForumPosts();
+  }
+
+  window.openThread = async function (postId) {
+    if (!sb) return;
+    stateForum.currentPost = postId;
+    const body = $('threadBody');
+    body.innerHTML = '<div class="empty">加载中...</div>';
+    $('threadMask').classList.add('show'); $('threadSheet').classList.add('show');
+    document.body.style.overflow = 'hidden';
+
+    const { data: post, error } = await sb.from('forum_posts').select('*').eq('id', postId).maybeSingle();
+    if (error || !post) { body.innerHTML = '<div class="empty">帖子加载失败</div>'; return; }
+    $('threadTitle').textContent = post.category || '帖子';
+
+    const { data: replies } = await sb.from('forum_replies')
+      .select('*').eq('post_id', postId).order('created_at', { ascending: true });
+
+    const liked = getLikedPosts().includes(String(post.id));
+    body.innerHTML = `
+      <div class="thread-post-title">${escapeHtml(post.title)}</div>
+      <div class="thread-meta">
+        <span>${escapeHtml(post.user_name || '匿名')}</span>
+        <span>${relTime(post.created_at)}</span>
+        <button type="button" class="forum-like-btn ${liked ? 'liked' : ''}" data-like="${post.id}" aria-pressed="${liked}" aria-label="点赞">♥ <span>${post.likes || 0}</span></button>
+      </div>
+      ${post.content ? `<div class="thread-content">${escapeHtml(post.content)}</div>` : ''}
+      <div class="thread-divider"></div>
+      <div class="thread-replies-title">全部回复 (${(replies || []).length})</div>
+      <div id="replyList">${(replies && replies.length)
+        ? replies.map(r => `<div class="reply-item">
+            <div class="reply-head">
+              <span class="reply-user">${escapeHtml(r.user_name || '匿名')}</span>
+              <span class="reply-time">${relTime(r.created_at)}</span>
+            </div>
+            <div class="reply-content">${escapeHtml(r.content)}</div>
+          </div>`).join('')
+        : '<div class="empty" style="padding:20px;font-size:12px;">还没有回复，来说两句~</div>'}</div>`;
+
+    // 详情页的点赞按钮是刚注入的，需重新绑定
+    body.querySelectorAll('.forum-like-btn').forEach(btn => {
+      btn.addEventListener('click', e => window.likeForumPost(e, btn.dataset.like));
+    });
+  };
+
+  function closeThread() {
+    $('threadMask').classList.remove('show'); $('threadSheet').classList.remove('show');
+    document.body.style.overflow = '';
+    stateForum.currentPost = null;
+  }
+
+  async function submitReply() {
+    if (!sb) { toast('数据库未连接'); return; }
+    if (!auth.user) { toast('请先登录'); openAuth(); return; }
+    const content = ($('threadInput').value || '').trim();
+    if (!content) { toast('请输入回复内容'); return; }
+    if (content.length > 2000) { toast('回复最多 2000 字'); return; }
+
+    const btn = $('threadSubmit'); btn.disabled = true; btn.textContent = '发送中...';
+    const postId = stateForum.currentPost;
+    const { error } = await sb.from('forum_replies').insert({
+      post_id: postId,
+      user_id: auth.user.id,
+      user_name: displayNameOf(auth.profile),
+      content
+    });
+    btn.disabled = false; btn.textContent = '回复';
+
+    if (error) {
+      console.error('[forum] 回复失败：', error.message);
+      toast(/forum_replies|does not exist|PGRST/i.test(error.message)
+        ? '回复失败：请先执行 fix_forum.sql'
+        : '回复失败：' + error.message);
+      return;
+    }
+    $('threadInput').value = '';
+    const p = data.forumPosts.find(x => x.id === postId);
+    if (p) p.reply_count = (p.reply_count || 0) + 1;
+    renderForumList();
+    await window.openThread(postId);   // 刷新详情
+    const list = $('threadBody'); if (list) list.scrollTop = list.scrollHeight;
+  }
+
+  function bindForumEvents() {
+    $('forumNewBtn').addEventListener('click', openPostSheet);
+    $('postClose').addEventListener('click', closePostSheet);
+    $('postMask').addEventListener('click', closePostSheet);
+    $('postSubmit').addEventListener('click', submitPost);
+    $('threadClose').addEventListener('click', closeThread);
+    $('threadMask').addEventListener('click', closeThread);
+    $('threadSubmit').addEventListener('click', submitReply);
+    const ti = $('threadInput');
+    if (ti) {
+      ti.addEventListener('focus', () => {
+        setTimeout(() => { const b = $('threadBody'); if (b) b.scrollTop = b.scrollHeight; }, 300);
+      });
+    }
+  }
+
+  /* 机型留言数：一次性拉取聚合视图 */
+  async function loadMessageCounts() {
+    if (!sb) return;
+    try {
+      const { data: rows, error } = await sb.from('message_counts').select('group_key,cnt');
+      if (error) { console.warn('[messages] 留言数加载失败：', error.message); return; }
+      data.msgCounts = {};
+      (rows || []).forEach(r => { data.msgCounts[r.group_key] = r.cnt || 0; });
+    } catch (e) { console.warn('[messages] 留言数异常：', e); }
   }
 
   function bindSheets() {
     $('bellBtn').addEventListener('click', () => { markSeen(data.announcements.map(a => a.id)); renderSheetBody(); updateBellDot(); $('annMask').classList.add('show'); $('annSheet').classList.add('show'); document.body.style.overflow = 'hidden'; });
     $('annClose').addEventListener('click', () => { $('annMask').classList.remove('show'); $('annSheet').classList.remove('show'); document.body.style.overflow = ''; });
     $('annMask').addEventListener('click', () => { $('annMask').classList.remove('show'); $('annSheet').classList.remove('show'); document.body.style.overflow = ''; });
-    
     $('projectsBtn').addEventListener('click', () => { $('projectsMask').classList.add('show'); $('projectsSheet').classList.add('show'); document.body.style.overflow = 'hidden'; });
     $('projectsClose').addEventListener('click', () => { $('projectsMask').classList.remove('show'); $('projectsSheet').classList.remove('show'); document.body.style.overflow = ''; });
     $('projectsMask').addEventListener('click', () => { $('projectsMask').classList.remove('show'); $('projectsSheet').classList.remove('show'); document.body.style.overflow = ''; });
-
-    $('linksClose').addEventListener('click', closeLinksSheet);
-    $('linksMask').addEventListener('click', closeLinksSheet);
-
-    $('policyClose').addEventListener('click', closePolicy);
-    $('policyMask').addEventListener('click', closePolicy);
+    $('linksClose').addEventListener('click', closeLinksSheet); $('linksMask').addEventListener('click', closeLinksSheet);
+    $('policyClose').addEventListener('click', closePolicy); $('policyMask').addEventListener('click', closePolicy);
   }
 
   async function loadAnnouncements() {
     if (!sb) return;
     const { data: rows } = await sb.from('announcements').select('id, title, body, level, created_at').eq('is_active', true).order('created_at', { ascending: false }).limit(10);
-    data.announcements = rows || [];
-    updateBellDot();
-    if ($('annSheet').classList.contains('show')) renderSheetBody();
+    data.announcements = rows || []; updateBellDot(); if ($('annSheet').classList.contains('show')) renderSheetBody();
   }
-
   async function loadProjects() {
     if (!sb) return;
     const { data: rows } = await sb.from('projects').select('*').eq('is_active', true).order('sort_order', { ascending: true });
-    data.projects = rows || [];
-    renderProjects();
+    data.projects = rows || []; renderProjects();
   }
-
   async function loadBrands() {
     if (!sb) return;
     const { data: rows } = await sb.from('brands').select('*').order('name');
     data.brands = rows || []; data.brandById = {}; data.brands.forEach(b => data.brandById[b.id] = b);
   }
-  
   async function loadModels() {
     if (!sb) return;
-    const [modelsRes, likesRes] = await Promise.all([
-      sb.from('compare_models').select('*').order('price'),
-      sb.from('model_likes').select('*')
-    ]);
-    data.models = modelsRes.data || [];
-    data.modelLikes = {};
+    const [modelsRes, likesRes] = await Promise.all([ sb.from('compare_models').select('*').order('price'), sb.from('model_likes').select('*') ]);
+    data.models = modelsRes.data || []; data.modelLikes = {};
     (likesRes.data || []).forEach(l => { data.modelLikes[l.group_key] = l.likes; });
     data.groupedModels = buildGroupedData(data.models);
   }
 
   function updateBellDot() { const seen = getSeen(); $('bellDot').classList.toggle('show', data.announcements.some(a => !seen.includes(a.id))); }
   function renderSheetBody() {
-    const body = $('annBody');
-    if (!data.announcements.length) { body.innerHTML = '<div class="ann-empty">暂无公告</div>'; return; }
+    const body = $('annBody'); if (!data.announcements.length) { body.innerHTML = '<div class="ann-empty">暂无公告</div>'; return; }
     body.innerHTML = data.announcements.map(a => {
       const tagText = { warning: '重要', update: '更新', info: '通知' }[a.level] || '通知';
       const level = ['warning', 'update', 'info'].includes(a.level) ? a.level : 'info';
@@ -901,26 +1930,18 @@
       return `<div class="ann-item"><div class="ann-head"><span class="ann-tag ${level}">${tagText}</span><span class="ann-title">${escapeHtml(a.title)}</span></div><div class="ann-body">${escapeHtml(a.body)}</div><div class="ann-date">${date}</div></div>`;
     }).join('');
   }
-
   function renderProjects() {
-    const grid = $('projectGrid');
-    if (!data.projects.length) { grid.innerHTML = '<div class="empty">暂无更多项目</div>'; return; }
+    const grid = $('projectGrid'); if (!data.projects.length) { grid.innerHTML = '<div class="empty">暂无更多项目</div>'; return; }
     grid.innerHTML = data.projects.map(p => {
-      let url = p.url || '#';
-      if (url !== '#' && !/^https?:\/\//i.test(url)) url = 'https://' + url;
-      return `<a href="${escapeHtml(url)}" class="project-card" target="_blank" rel="noopener noreferrer">
-        <div class="project-content"><div class="project-title">${escapeHtml(p.title)}</div><div class="project-desc">${escapeHtml(p.description || '')}</div></div>
-        <div class="project-action"><span class="jump-btn">访问项目 →</span></div>
-      </a>`;
+      let url = p.url || '#'; if (url !== '#' && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+      return `<a href="${escapeHtml(url)}" class="project-card" target="_blank" rel="noopener noreferrer"><div class="project-content"><div class="project-title">${escapeHtml(p.title)}</div><div class="project-desc">${escapeHtml(p.description || '')}</div></div><div class="project-action"><span class="jump-btn">访问项目 →</span></div></a>`;
     }).join('');
   }
-
   function renderBrandFilters() {
     const wrap = $('brandFilters'); const items = [{ id: 'all', name: '全部' }].concat(data.brands.map(b => ({ id: b.id, name: b.name })));
     wrap.innerHTML = items.map(b => `<button class="filter-chip" data-brand="${b.id}" aria-pressed="${String(state.filterBrand) === String(b.id)}">${escapeHtml(b.name)}</button>`).join('');
     wrap.querySelectorAll('.filter-chip').forEach(chip => chip.addEventListener('click', () => { state.filterBrand = chip.dataset.brand === 'all' ? 'all' : Number(chip.dataset.brand); renderBrandFilters(); renderModelPicks(); }));
   }
-
   function renderCpuGpuFilters() {
     const cpuSel = $('cpuFilter'), gpuSel = $('gpuFilter');
     const cpus = uniq(data.models.map(m => m.cpu)), gpus = uniq(data.models.map(m => m.gpu));
@@ -928,7 +1949,6 @@
     gpuSel.innerHTML = '<option value="all">全部 GPU</option>' + gpus.map(g => `<option value="${escapeHtml(g)}" ${state.filterGpu === g ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('');
     cpuSel.classList.toggle('active', state.filterCpu !== 'all'); gpuSel.classList.toggle('active', state.filterGpu !== 'all');
   }
-
   function getFilteredModels() {
     const kw = state.search.trim().toLowerCase();
     return data.groupedModels.filter(g => {
@@ -944,32 +1964,22 @@
     const wrap = $('modelPicks'); const list = getFilteredModels();
     if (!list.length) { wrap.innerHTML = '<div class="empty">没有匹配的机型</div>'; return; }
     const likedModels = getLikedModels();
-
     wrap.innerHTML = list.map(g => {
       const brand = data.brandById[g.brand_id], selected = state.selectedModels.includes(g.group_id), disabled = !selected && state.selectedModels.length >= 3;
       const subParts = [];
       if (g.cpus.length > 0) subParts.push(g.cpus.length > 1 ? '多核可选' : g.cpus[0]);
       if (g.gpus.length > 0) subParts.push(g.gpus.length > 1 ? '多显卡可选' : g.gpus[0]);
       if (g.rams !== '—') subParts.push(g.rams);
-      
-      const likes = data.modelLikes[g.group_id] || 0;
-      const isLiked = likedModels.includes(g.group_id);
+      const likes = data.modelLikes[g.group_id] || 0; const isLiked = likedModels.includes(g.group_id);
       const heartSvg = `<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
-      
-      let detailBtnHtml = '';
-      if (g.detailType === 'offline') {
-        detailBtnHtml = `<span class="detail-btn type-offline" onclick="event.stopPropagation()">疑似下架</span>`;
-      } else if (g.detailType === 'self' && g.detailUrl) {
-        detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-self" onclick="event.stopPropagation()">自营/旗舰详情</a>`;
-      } else if (g.detailType === 'auth' && g.detailUrl) {
-        detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-auth" onclick="event.stopPropagation()">授权店详情</a>`;
-      } else if (g.detailType === 'third' && g.detailUrl) {
-        detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-third" onclick="event.stopPropagation()">第三方店铺详情</a>`;
-      } else if (g.detailUrl) {
-        detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-default" onclick="event.stopPropagation()">查看详情</a>`;
-      }
 
-      // 采用三行重构版结构
+      let detailBtnHtml = '';
+      if (g.detailType === 'offline') detailBtnHtml = `<span class="detail-btn type-offline" onclick="event.stopPropagation()">疑似下架</span>`;
+      else if (g.detailType === 'self' && g.detailUrl) detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-self" onclick="event.stopPropagation()">自营/旗舰详情</a>`;
+      else if (g.detailType === 'auth' && g.detailUrl) detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-auth" onclick="event.stopPropagation()">授权店详情</a>`;
+      else if (g.detailType === 'third' && g.detailUrl) detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-third" onclick="event.stopPropagation()">第三方店铺详情</a>`;
+      else if (g.detailUrl) detailBtnHtml = `<a href="${escapeHtml(g.detailUrl)}" target="_blank" rel="noopener noreferrer" class="detail-btn type-default" onclick="event.stopPropagation()">查看详情</a>`;
+
       return `<button class="pick" data-id="${g.group_id}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''} onclick="window.toggleModelSelect('${g.group_id}')">
         <div class="pick-header">
           <div class="pick-title">${escapeHtml(g.name)}</div>
@@ -983,7 +1993,12 @@
             <span class="pick-brand">${escapeHtml(brand ? brand.name : '')}</span>
             <span class="pick-price">${g.priceStr}</span>
           </div>
-          ${detailBtnHtml}
+          <div class="pick-actions">
+            <button class="msg-btn" onclick="event.stopPropagation(); window.openMsgSheet('${g.group_id}', '${escapeHtml(g.name)}')">
+              ${ICON_MSG} 留言${(() => { const c = data.msgCounts[g.group_id] || 0; return c > 0 ? `<span class="msg-count">${c > 99 ? '99+' : c}</span>` : ''; })()}
+            </button>
+            ${detailBtnHtml}
+          </div>
         </div>
       </button>`;
     }).join('');
@@ -995,11 +2010,9 @@
     $('modelClear').style.display = selected.length ? 'inline-block' : 'none';
     $('modelCount').textContent = selected.length ? `已选 ${selected.length} / 3` : '选择 2–3 款机型进行对比';
     if (!selected.length) { wrap.innerHTML = '<div class="empty">选择上方机型开始比较</div>'; return; }
-    
     const minPrices = selected.map(g => g.prices.length ? Math.min(...g.prices) : Infinity);
     const minWeights = selected.map(g => g.weights.length ? Math.min(...g.weights) : Infinity);
     const globalMinPrice = Math.min(...minPrices), globalMinWeight = Math.min(...minWeights);
-
     const rows = [
       { label: '品牌', get: g => data.brandById[g.brand_id]?.name || '—' },
       { label: 'CPU', get: g => g.cpus.length ? g.cpus.join(' / ') : '—' },
@@ -1012,13 +2025,11 @@
       { label: '参考价', get: g => g.priceStr, best: g => g.prices.length && Math.min(...g.prices) === globalMinPrice },
       { label: '备注', get: g => g.notes.length ? g.notes[0] : '—' }
     ];
-
     let html = '<div class="table-wrap"><table class="ctable"><thead><tr><th>参数</th>';
     selected.forEach(g => html += `<th>${escapeHtml(g.name)}</th>`);
     html += '</tr></thead><tbody>';
     rows.forEach(row => {
-      const hasAny = selected.some(g => row.get(g) !== '—');
-      if (!hasAny) return;
+      const hasAny = selected.some(g => row.get(g) !== '—'); if (!hasAny) return;
       html += `<tr><td>${row.label}</td>`;
       selected.forEach(g => {
         const isBest = row.best && row.best(g) && selected.length > 1;
@@ -1030,104 +2041,107 @@
   }
 
   function renderBrandPicks() {
-    const wrap = $('brandPicks');
-    if (!data.brands.length) { wrap.innerHTML = '<div class="empty">暂无品牌数据</div>'; return; }
+    const wrap = $('brandPicks'); if (!data.brands.length) { wrap.innerHTML = '<div class="empty">暂无品牌数据</div>'; return; }
     const likedBrands = getLikedBrands();
     const heartSvg = `<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
-
     wrap.innerHTML = data.brands.map(b => {
       const selected = state.selectedBrands.includes(b.id), disabled = !selected && state.selectedBrands.length >= 3;
-      const isLiked = likedBrands.includes(b.id);
-      const likes = b.likes || 0;
+      const isLiked = likedBrands.includes(b.id); const likes = b.likes || 0;
       return `<div class="brand-pick" role="button" aria-pressed="${selected}" ${disabled ? 'disabled' : ''} onclick="window.toggleBrandSelect(${b.id})">
         <span class="brand-pick-name">${escapeHtml(b.name)}</span>
-        <div class="like-btn ${isLiked ? 'liked' : ''}" onclick="window.likeBrand(event, ${b.id})">
-          ${heartSvg} <span>${likes}</span>
-        </div>
+        <div class="like-btn ${isLiked ? 'liked' : ''}" onclick="window.likeBrand(event, ${b.id})">${heartSvg} <span>${likes}</span></div>
       </div>`;
     }).join('');
   }
 
-  function renderBrandTable() { 
+  function renderBrandTable() {
     const wrap = $('brandTableWrap');
     const selected = state.selectedBrands.map(id => data.brandById[id]).filter(Boolean);
     $('brandClear').style.display = selected.length ? 'inline-block' : 'none';
     $('brandCount').textContent = selected.length ? `已选 ${selected.length} / 3` : '选择 2–3 个品牌进行对比';
     if (!selected.length) { wrap.innerHTML = '<div class="empty">选择上方品牌开始比较</div>'; return; }
     let html = '<div class="table-wrap"><table class="ctable"><thead><tr><th>维度</th>';
-    selected.forEach(b => html += `<th>${escapeHtml(b.name)}</th>`);
-    html += '</tr></thead><tbody>';
+    selected.forEach(b => html += `<th>${escapeHtml(b.name)}</th>`); html += '</tr></thead><tbody>';
     const rows = [
-      { label: '所属国家', get: b => b.country || '—' },
-      { label: '成立年份', get: b => b.founded || '—' },
-      { label: '保修年限', get: b => b.warranty_years ? b.warranty_years + ' 年' : '—' },
-      { label: '售后评分', get: b => b.service_score ? b.service_score + ' / 100' : '—' },
-      { label: '可维修性', get: b => b.repairability_score ? b.repairability_score + ' / 100' : '—' },
-      { label: '平台策略', get: b => b.platform_strategy || '—' }
+      { label: '所属国家', get: b => b.country || '—' }, { label: '成立年份', get: b => b.founded || '—' },
+      { label: '保修年限', get: b => b.warranty_years ? b.warranty_years + ' 年' : '—' }, { label: '售后评分', get: b => b.service_score ? b.service_score + ' / 100' : '—' },
+      { label: '可维修性', get: b => b.repairability_score ? b.repairability_score + ' / 100' : '—' }, { label: '平台策略', get: b => b.platform_strategy || '—' }
     ];
     rows.forEach(row => {
       html += `<tr><td>${row.label}</td>`;
-      selected.forEach(b => html += `<td>${escapeHtml(row.get(b))}</td>`);
-      html += '</tr>';
+      selected.forEach(b => html += `<td>${escapeHtml(row.get(b))}</td>`); html += '</tr>';
     });
     wrap.innerHTML = html + '</tbody></table></div>';
   }
 
   function renderBoard(wrapId, list, hasVram) {
-    const wrap = $(wrapId);
-    if (wrap.dataset.loaded) return;
-    wrap.dataset.loaded = true;
+    const wrap = $(wrapId); if (wrap.dataset.loaded) return; wrap.dataset.loaded = true;
     wrap.innerHTML = list.map((item, idx) => {
       let rankClass = idx === 0 ? 'top1' : idx === 1 ? 'top2' : idx === 2 ? 'top3' : '';
-      return `<div class="board-item">
-        <div class="board-rank ${rankClass}">${idx + 1}</div>
-        <div class="board-info">
-          <div class="board-name">${escapeHtml(item.name)} <span class="board-tag ${item.tier}">${item.tier}</span></div>
-          ${hasVram ? `<div class="board-name"><span class="spec">${escapeHtml(item.vram)}</span></div>` : ''}
-        </div>
-        <div class="board-score">
-          <div class="board-score-num">${item.score.toLocaleString()}</div>
-          <div class="board-score-label">${hasVram ? '3DMark' : 'Cinebench'}</div>
-        </div>
-      </div>`;
+      return `<div class="board-item"><div class="board-rank ${rankClass}">${idx + 1}</div><div class="board-info"><div class="board-name">${escapeHtml(item.name)} <span class="board-tag ${item.tier}">${item.tier}</span></div>${hasVram ? `<div class="board-name"><span class="spec">${escapeHtml(item.vram)}</span></div>` : ''}</div><div class="board-score"><div class="board-score-num">${item.score.toLocaleString()}</div><div class="board-score-label">${hasVram ? '3DMark' : 'Cinebench'}</div></div></div>`;
     }).join('');
   }
 
   window.toggleModelSelect = function(id) {
     const idx = state.selectedModels.indexOf(id);
-    if (idx !== -1) state.selectedModels.splice(idx, 1);
-    else if (state.selectedModels.length < 3) state.selectedModels.push(id);
-    else { alert('最多比较 3 款机型'); return; }
+    if (idx !== -1) state.selectedModels.splice(idx, 1); else if (state.selectedModels.length < 3) state.selectedModels.push(id); else { toast('最多比较 3 款机型'); return; }
     renderModelPicks(); renderModelTable();
   };
-
   window.toggleBrandSelect = function(id) {
     const idx = state.selectedBrands.indexOf(id);
-    if (idx !== -1) state.selectedBrands.splice(idx, 1);
-    else if (state.selectedBrands.length < 3) state.selectedBrands.push(id);
-    else { alert('最多比较 3 个品牌'); return; }
+    if (idx !== -1) state.selectedBrands.splice(idx, 1); else if (state.selectedBrands.length < 3) state.selectedBrands.push(id); else { toast('最多比较 3 个品牌'); return; }
     renderBrandPicks(); renderBrandTable();
   };
-
   window.likeModel = async function(e, groupId) {
-    e.stopPropagation();
-    const likedModels = getLikedModels();
-    if (likedModels.includes(groupId)) return;
-    data.modelLikes[groupId] = (data.modelLikes[groupId] || 0) + 1;
-    setLikedModel(groupId);
-    renderModelPicks();
-    if (sb) { await sb.rpc('increment_model_like', { p_group_key: groupId }); }
+    e.stopPropagation(); if (getLikedModels().includes(groupId)) return;
+    data.modelLikes[groupId] = (data.modelLikes[groupId] || 0) + 1; setLikedModel(groupId); renderModelPicks();
+    if (sb) await sb.rpc('increment_model_like', { p_group_key: groupId });
   };
-
   window.likeBrand = async function(e, brandId) {
-    e.stopPropagation();
-    const likedBrands = getLikedBrands();
-    if (likedBrands.includes(brandId)) return;
-    const b = data.brandById[brandId];
-    if (b) b.likes = (b.likes || 0) + 1;
-    setLikedBrand(brandId);
-    renderBrandPicks();
-    if (sb) { await sb.rpc('increment_brand_like', { p_id: brandId }); }
+    e.stopPropagation(); if (getLikedBrands().includes(brandId)) return;
+    const b = data.brandById[brandId]; if (b) b.likes = (b.likes || 0) + 1; setLikedBrand(brandId); renderBrandPicks();
+    if (sb) await sb.rpc('increment_brand_like', { p_id: brandId });
+  };
+  /* 论坛帖子点赞：同一帖子只计一次（本地记录），与机型/品牌点赞逻辑一致 */
+  window.likeForumPost = async function(e, postId) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const key = String(postId);
+    if (getLikedPosts().includes(key)) return;
+
+    // 先更新 UI（乐观更新），再写库
+    setLikedPost(key);
+    const post = data.forumPosts.find(x => String(x.id) === key);
+    const prevLikes = post ? (post.likes || 0) : 0;   // 记录原值，供回滚时精确还原
+    if (post) post.likes = prevLikes + 1;
+
+    document.querySelectorAll('.forum-like-btn[data-like="' + key + '"]').forEach(btn => {
+      btn.classList.add('liked');
+      btn.setAttribute('aria-pressed', 'true');
+      const span = btn.querySelector('span');
+      if (span) span.textContent = prevLikes + 1;
+    });
+
+    if (!sb) return;
+    // p_id 按字符串传：帖子主键可能是 uuid 也可能是数字，Number() 会把 uuid 变成 NaN
+    const { error } = await sb.rpc('increment_forum_like', { p_id: key });
+    if (error) {
+      console.error('[forum] 点赞失败：', error.message);
+      // 写库失败则回滚 UI，避免出现"看着点了其实没存"的假象
+      try {
+        const arr = getLikedPosts().filter(x => x !== key);
+        localStorage.setItem(LIKED_POSTS_KEY, JSON.stringify(arr));
+      } catch (err) {}
+      if (post) post.likes = prevLikes;              // 精确还原到点击前的值
+      document.querySelectorAll('.forum-like-btn[data-like="' + key + '"]').forEach(btn => {
+        btn.classList.remove('liked');
+        btn.setAttribute('aria-pressed', 'false');
+        const span = btn.querySelector('span');
+        if (span) span.textContent = prevLikes;
+      });
+      toast(/function|does not exist|PGRST|schema cache/i.test(error.message)
+        ? '点赞失败：数据库还没建 increment_forum_like 函数'
+        : '点赞失败：' + error.message);
+    }
   };
 
   function bindEvents() {
@@ -1139,19 +2153,35 @@
   }
 
   async function init() {
-    bindTabs(); bindSheets(); bindEvents(); initGuideEvents(); initCountdown();
-    if (!sb) return;
-    
-    silentPulse(); 
-    
-    await Promise.all([loadAnnouncements(), loadProjects(), loadBrands(), loadModels(), loadExternalLinks(), loadSiteSettings()]);
+    initTheme(); bindTabs(); bindSheets(); bindEvents(); initGuideEvents(); initCountdown();
+    bindAuthEvents(); bindProfileEvents(); bindMsgEvents(); bindForumEvents();
+
+    if (!sb) { renderAuthButton(); return; }
+    initAuth(); silentPulse();
+    // 每个加载器单独兜错：任何一个失败都不应连累其他模块（尤其是条款按钮）
+    const safe = (p, name) => Promise.resolve(p).catch(e => { console.error('[load] ' + name + ' 失败：', e && e.message ? e.message : e); });
+    await Promise.all([
+      safe(loadAnnouncements(), 'announcements'),
+      safe(loadProjects(), 'projects'),
+      safe(loadBrands(), 'brands'),
+      safe(loadModels(), 'models'),
+      safe(loadExternalLinks(), 'external_links'),
+      safe(loadSiteSettings(), 'site_settings'),
+      safe(loadMessageCounts(), 'message_counts')
+    ]);
     renderBrandFilters(); renderCpuGpuFilters(); renderModelPicks(); renderModelTable(); renderBrandPicks(); renderBrandTable();
 
-    startGuide();
+    // 邮件等外部链接带 #policy=xxx 时，数据就绪后直接弹出对应条款
+    const deepLinked = openPolicyFromHash();
+    window.addEventListener('hashchange', () => { openPolicyFromHash(); });
 
-    pulseInterval = setInterval(fetchPulseStatus, 60000);
+    // 已通过深链直达条款页时跳过新手引导，否则遮罩会盖住弹窗
+    if (!deepLinked) startGuide();
+    setInterval(fetchPulseStatus, 60000);
   }
-  
+
+  // Expose global methods for inline onclick
+  window.openMsgSheet = openMsgSheet;
   init();
 })();
 </script>
